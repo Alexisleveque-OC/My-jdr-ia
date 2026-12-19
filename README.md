@@ -17,7 +17,8 @@ Une application de **jeu de rôle narratif** où **Claude est le meneur de jeu**
 ## Ce que fait l'app
 
 - **Plusieurs parties**, chacune avec son univers, son public et ses héros. On peut les reprendre ou les supprimer depuis l'accueil.
-- **Trois façons de choisir l'univers** :
+- **Plusieurs façons de choisir l'univers** :
+  - **Le Sommeil des Titans** : fantasy épique et vertigineuse. Les peuples vivent sur le dos de titans endormis, et une fièvre noire venue de l'Abîme est en train de les réveiller.
   - **Les Cendres de Valombre** : dark fantasy épique. Le soleil s'éteint, cinq peuples se déchirent et un roi-sorcier se réveille.
   - **Le Pays des Couleurs Perdues** : conte pour jouer avec un enfant. Une sorcière vexée vole les couleurs de la vallée.
   - **Thème libre** : on décrit une idée (« des pirates dans le ciel ») et Claude génère un univers complet, avec son histoire, ses peuples, ses factions, une quête en trois actes et une menace en cinq paliers.
@@ -141,7 +142,7 @@ Il n'y a **jamais de relance automatique**.
 
 Trois possibilités :
 - utiliser le **thème libre** directement dans l'app ;
-- ajouter un objet campagne dans `index.html`, sur le modèle de `VALOMBRE` ou `COULEURS` ;
+- ajouter un objet campagne dans `index.html`, sur le modèle de `TITANS`, `VALOMBRE` ou `COULEURS` ;
 - placer cet objet dans `CAMPAGNES_INTEGREES`.
 
 Les champs utiles :

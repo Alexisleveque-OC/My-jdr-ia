@@ -789,6 +789,105 @@ Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaqu
   ouverture: "Arrivée à Hautegrève au crépuscule, alors que la cendre tombe pour la première fois sur le bourg. La cloche sonne : quelque chose remonte de la route des morts."
 };
 
+/* Univers épique : des civilisations accrochées au dos de titans endormis. */
+const TITANS = {
+  id: "sommeil-des-titans",
+  public: "epique",
+  titre: "Le Sommeil des Titans",
+  sous_titre: "Le monde vit sur le dos de géants endormis. Une fièvre noire les réveille.",
+  monnaie: "écailles",
+
+  cadre: `À Hadrân, il n'y a pas de sol. Sept Titans colossaux dorment depuis toujours dans une mer de brume sans fond, et tous les peuples vivent sur eux : des cités accrochées aux vertèbres, des forêts sur les épaules, des rivières nées de leur sueur, des ponts de corde tendus d'un géant à l'autre. Quand un Titan se retourne dans son sommeil, une fois par millénaire, des royaumes entiers changent de ciel.
+Il y a six siècles, le Titan Varn s'est réveillé. Tout ce qui vivait sur lui est tombé dans la Brume-Mère ; ses os forment aujourd'hui les Récifs d'Os. Depuis, l'Ordre des Veilleurs chante chaque nuit les Chants de Sommeil pour bercer les six qui restent.
+Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la Fièvre : une infection qui remonte de l'Abîme, sous la brume, et qui donne corps aux cauchemars des géants. Les Titans s'agitent. S'ils s'éveillent, le monde tombe.`,
+
+  ton: "Fantasy épique et vertigineuse : l'immensité, les ponts au-dessus du vide, l'émerveillement devant les géants, et une corruption noire qui monte. Des alliés hauts en couleur et des ennemis franchement mauvais.",
+
+  histoire: [
+    "Le Premier Sommeil : les peuples naissent sur la peau des Titans et apprennent à vivre avec leurs souffles et leurs frissons.",
+    "La Chute de Varn (il y a 600 ans) : un Titan s'éveille ; ses cités tombent dans la Brume-Mère. Ses os deviennent les Récifs d'Os.",
+    "Le Pacte des Berceuses : l'Ordre des Veilleurs est fondé pour chanter le Grand Chant de Sommeil. Le Chant complet a été brisé en fragments, dispersés pour qu'aucun traître ne le possède seul.",
+    "Aujourd'hui : la Fièvre noircit les Titans et des cauchemars prennent corps. Un culte, les Éveilleurs, prêche qu'un Titan éveillé « libérera » le monde."
+  ],
+
+  factions: [
+    { nom: "L'Ordre des Veilleurs", ligne: "chevaliers-chanteurs qui gardent le sommeil des Titans depuis la Citadelle, nichée dans l'oreille d'Aldaroth ; nobles mais secrets." },
+    { nom: "La Compagnie des Cordes", ligne: "guilde marchande qui tend et taxe les ponts entre les Titans ; avide, mais elle tient le monde ensemble." },
+    { nom: "Les Éveilleurs", ligne: "culte au service de l'Abîme ; ses fidèles s'ouvrent les veines à la Fièvre et sabotent les Chants." }
+  ],
+
+  peuples: [
+    { nom: "Échinois", bonus: { "Présence": 1, "Endurance": 1 },
+      ligne: "Humains des cités-ponts bâties le long de l'échine du Titan Aldaroth. Marchands, cordiers, têtes brûlées, ils n'ont jamais peur du vide.",
+      trait: "Connaît les ponts, les marchés et les combines ; à l'aise sur les cordes et les hauteurs." },
+    { nom: "Lichénide", bonus: { "Esprit": 1, "Endurance": 1 },
+      ligne: "Peuple végétal né du lichen qui couvre les Titans : peau d'écorce, cheveux de mousse, sang de sève. Lent à parler, impossible à faire changer d'avis.",
+      trait: "Sent les rêves et les douleurs du Titan sous ses pieds ; se soigne au soleil et à l'eau." },
+    { nom: "Brumelier", bonus: { "Agilité": 1, "Présence": 1 },
+      ligne: "Nomades pâles aux yeux voilés qui naviguent sur la brume dans des glisseurs à voile. Libres, superstitieux, conteurs.",
+      trait: "Lit les courants de brume et ne se perd jamais entre les Titans ; voit à travers le brouillard." },
+    { nom: "Ossarien", bonus: { "Force": 1, "Endurance": 1 },
+      ligne: "Colosses tatoués qui vivent dans les mines d'écailles du Titan Kraag et taillent les os et les écailles tombés des géants.",
+      trait: "Reconnaît la valeur de tout matériau ; frappe et encaisse comme un roc." },
+    { nom: "Rêve-né", bonus: { "Esprit": 1, "Présence": 1 },
+      ligne: "Nés d'un rêve heureux des Titans, ils ont le corps légèrement translucide et l'esprit ailleurs. Depuis la Fièvre, on les soupçonne d'être des cauchemars déguisés.",
+      trait: "Perçoit les rêves et les cauchemars, devine les mensonges. Mal accueilli par les superstitieux." }
+  ],
+
+  quete_principale: "Remonter à la source de la Fièvre, retrouver les fragments du Grand Chant de Sommeil et sceller l'Abîme avant que les Titans ne s'éveillent.",
+
+  actes: [
+    { n: 1, titre: "Les Veines noires",
+      but: "Survivre au premier frisson du Titan à Port-Échine, comprendre ce qu'est la Fièvre, démasquer une cellule d'Éveilleurs et rejoindre la Citadelle des Veilleurs." },
+    { n: 2, titre: "Les Chants perdus",
+      but: "Voyager de Titan en Titan pour retrouver les fragments du Grand Chant : sur Sylvanthe le Titan-forêt, dans les mines de Kraag, chez les Brumeliers et dans un monastère suspendu. Révélations : la Grande Veilleuse Isaura dirige en secret les Éveilleurs, et la Fièvre naît du cœur mort de Varn, que l'Abîme habite." },
+    { n: 3, titre: "Le Cœur de Varn",
+      but: "Descendre dans la Brume-Mère jusqu'aux Récifs d'Os, entrer dans le cœur fossile de Varn, chanter le Grand Chant et vaincre Celui-qui-Ronge avant le Grand Réveil." }
+  ],
+
+  menace: {
+    nom: "Fièvre",
+    paliers: [
+      "Des veines noires éclatent sous la peau des Titans ; le sol frissonne.",
+      "Les cauchemars des Titans prennent corps : les Fiévreux rôdent sur les ponts.",
+      "Un Titan gronde dans son sommeil : séismes, un quartier entier tombe dans la brume.",
+      "Un Titan ouvre un œil ; les Chants ne suffisent plus.",
+      "Le Grand Réveil commence : l'Abîme monte à la surface."
+    ]
+  },
+
+  pnj_cles: [
+    { nom: "Mira Corde-Rouge", ligne: "Capitaine brumelière d'un glisseur de brume, foulard écarlate, rire énorme, endettée auprès de la moitié du monde." },
+    { nom: "Frère Odo", ligne: "Vieux Veilleur aveugle qui fredonne sans arrêt ; doux, têtu, il connaît plus de fragments du Chant qu'il ne l'avoue." },
+    { nom: "Gorrek Taille-Os", ligne: "Forgeron ossarien taciturne, couvert de tatouages ; forge des armes en écaille de Titan et ne parle qu'en phrases de trois mots." },
+    { nom: "Grande Veilleuse Isaura", ligne: "Cheffe de l'Ordre des Veilleurs, sereine et lumineuse. En secret : la Première des Éveilleurs (à révéler seulement à l'acte 2)." }
+  ],
+
+  lieux: [
+    { nom: "Port-Échine", ligne: "Cité-pont accrochée à la nuque du Titan Aldaroth, point de départ. Marché des Cordes, quais des glisseurs, auberge « La Vertèbre Joyeuse » (3 écailles la nuit)." },
+    { nom: "La Citadelle des Veilleurs", ligne: "Forteresse nichée dans le pavillon de l'oreille d'Aldaroth ; on y entend battre le cœur du géant." },
+    { nom: "Sylvanthe, le Titan-forêt", ligne: "Titan couvert d'une forêt immense, foyer des Lichénides ; ses arbres poussent au rythme de sa respiration." },
+    { nom: "Les Mines de Kraag", ligne: "Titan de pierre aux écailles grandes comme des maisons ; galeries ossariennes, forges brûlantes." },
+    { nom: "La Brume-Mère", ligne: "Mer de brume entre les Titans, parcourue par les glisseurs ; des choses y nagent." },
+    { nom: "Le Monastère du Murmure", ligne: "Monastère suspendu par des chaînes sous le menton d'un Titan, où l'on garde des fragments du Chant." },
+    { nom: "Les Récifs d'Os et le Cœur de Varn", ligne: "Squelette du Titan tombé, au fond de la brume ; son cœur fossile, rongé de Fièvre, est le lieu final." }
+  ],
+
+  bestiaire: [
+    "Fiévreux : animaux et gens rongés de veines noires, rapides et enragés (PV 6–9).",
+    "Cauchemars ailés : créatures de fumée nées des mauvais rêves des Titans, craignent le chant (PV 8).",
+    "Tiques-titans : parasites géants à carapace, attirés par la Fièvre (PV 12–14).",
+    "Éveilleurs : cultistes armés de lames d'os et de magie de fièvre (PV 8–12).",
+    "Boss jalons : la Mère-Tique (acte 1), le Cauchemar de Kraag (acte 2), Isaura démasquée (fin d'acte 2).",
+    "Celui-qui-Ronge : l'Abîme incarné dans le cœur de Varn, boss final (PV 60, plusieurs phases)."
+  ],
+
+  economie: "Monnaie : écailles. Nuit à l'auberge 3, repas 1, ration 1, potion de soin (sève de Sylvanthe) 15, corde de 20 m 2, arme courante 10–25, arme en écaille de Titan 60, armure 30–80, passage en glisseur entre deux Titans 10. La Compagnie des Cordes rachète le butin à moitié prix.",
+
+  objectif_initial: "Survivre au réveil brutal de Port-Échine et comprendre ce qui fait trembler le Titan.",
+  ouverture: "Port-Échine, à l'aube. Pour la première fois depuis un siècle, le sol — la peau du Titan — frissonne, et une veine noire grosse comme un tronc vient d'éclater au milieu du marché aux cordes."
+};
+
 /* Univers familial : pensé pour jouer avec un enfant. Pas de mort ni de
    violence : les adversaires sont ensorcelés ou grognons, et vaincus ils
    s'enfuient, s'endorment ou retrouvent leurs couleurs. */
@@ -887,7 +986,7 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
   ouverture: "Le matin de la Grande Fête des Couleurs, à Bellevoie. En ouvrant la fenêtre, une tache grise s'étale sur le pré, et le coq a oublié comment chanter."
 };
 
-const CAMPAGNES_INTEGREES = [VALOMBRE, COULEURS];
+const CAMPAGNES_INTEGREES = [TITANS, VALOMBRE, COULEURS];
 
 // La campagne de la partie en cours (intégrée ou générée par le thème libre).
 let CAMPAGNE = VALOMBRE;
@@ -1886,7 +1985,7 @@ const Voix = {
 
 /* ---------------- Création de partie ---------------- */
 const Creation = {
-  univers: VALOMBRE.id,     // id intégré, ou "libre"
+  univers: CAMPAGNES_INTEGREES[0].id,     // id intégré, ou "libre"
   genere: null,             // campagne générée (thème libre)
   public: "epique",
   nombre: 1,
@@ -1898,7 +1997,7 @@ const Creation = {
   },
 
   ouvrir() {
-    this.univers = VALOMBRE.id; this.genere = null; this.public = "epique"; this.nombre = 1;
+    this.univers = CAMPAGNES_INTEGREES[0].id; this.genere = null; this.public = "epique"; this.nombre = 1;
     this.heros = [{ nom: "", peuple: "", archetype: "" }, { nom: "", peuple: "", archetype: "" }];
     $("#theme-libre").value = ""; $("#theme-statut").textContent = ""; $("#creation-statut").textContent = "";
     this.rendre();

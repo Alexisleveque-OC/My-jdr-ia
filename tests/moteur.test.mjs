@@ -10,8 +10,8 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const source = scripts.at(-1).split("8. INTERFACE")[0].replace(/\/\*\s*=+\s*$/, "");
 const M = new Function("window", "crypto",
-  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, CLASSES_GENERIQUES };`)({}, webcrypto);
-const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS } = M;
+  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES };`)({}, webcrypto);
+const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES } = M;
 
 const partie = (heros, campagne = VALOMBRE, pub = "epique") => Etat.creer({ campagne, public: pub, heros });
 
@@ -115,4 +115,17 @@ test("univers généré : validé et complété", () => {
   assert.equal(c.menace.paliers.length, 5);
   assert.deepEqual(c.peuples[0].bonus, { Force: 1, Esprit: 1 });
   assert.equal(c.public, "famille");
+});
+
+test("univers intégrés : complets et jouables (création + prompt)", () => {
+  for (const c of CAMPAGNES_INTEGREES) {
+    assert.equal(c.actes.length, 3, c.id);
+    assert.equal(c.menace.paliers.length, 5, c.id);
+    assert.ok(c.peuples.length >= 4 && c.lieux.length >= 5 && c.pnj_cles.length <= 4, c.id);
+    for (const p of c.peuples) assert.equal(Object.values(p.bonus).reduce((a, b) => a + b, 0), 2, `${c.id} ${p.nom}`);
+    const e = partie([{ nom: "A", peuple: c.peuples[1].nom, archetype: "Rôdeur" }], c, c.public);
+    assert.equal(e.lieu_actuel, c.lieux[0].nom);
+    assert.match(MJ.construirePrompt(e, [], { role: "ouverture", texte: c.ouverture }), new RegExp(c.titre));
+  }
+  assert.equal(CAMPAGNES_INTEGREES[0], TITANS);
 });
