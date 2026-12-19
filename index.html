@@ -28,12 +28,124 @@
 "use strict";
 
 /* =====================================================================
-   1. CAMPAGNE — l'univers, et seulement l'univers.
-   Remplacer cet objet suffit pour jouer dans un autre monde : le moteur
-   lit les caractéristiques, peuples, archétypes, lieux et PNJ d'ici.
+   0. RÈGLES DU MOTEUR — communes à tous les univers.
    ===================================================================== */
-const CAMPAGNE = {
+const CARACTERISTIQUES = [
+  { nom: "Force",     usage: "frapper, soulever, enfoncer, porter" },
+  { nom: "Agilité",   usage: "esquiver, viser, se faufiler, crocheter" },
+  { nom: "Endurance", usage: "encaisser, résister au poison, au froid, à la fatigue" },
+  { nom: "Esprit",    usage: "magie, savoir, perception, déchiffrer" },
+  { nom: "Présence",  usage: "convaincre, intimider, marchander, inspirer" }
+];
+
+// L'XP est accordée par le MJ, les niveaux sont calculés par l'app.
+// Au niveau `niveau_voie`, chaque héros choisit une voie de sa classe ; ses
+// talents se débloquent aux niveaux listés. Niveaux pairs : +1 à une carac.
+const PROGRESSION = {
+  seuils_xp: [0, 5, 12, 21, 32, 45, 60, 78],   // XP pour les niveaux 1 à 8
+  niveau_voie: 3,
+  niveaux_talents: [3, 5, 7],
+  niveaux_carac: [2, 4, 6, 8],
+  carac_max: 5,
+  xp_guide: "1 XP : obstacle ou combat mineur. 2 XP : combat sérieux, quête secondaire, découverte importante. 4 XP : boss, étape majeure de la quête."
+};
+
+// Ressources qui se rechargent pleinement au repos (les autres se consomment).
+const RESSOURCES_RECHARGEABLES = ["Lueur", "Magie", "Rage", "Serment", "Manœuvres", "Inspiration", "Présages"];
+
+// Classes utilisées par les univers qui ne définissent pas les leurs.
+// Formulées sans violence crue : le MJ adapte selon le public.
+const CLASSES_GENERIQUES = [
+  { nom: "Guerrier", ligne: "Combattant de première ligne, solide et courageux.",
+    caracs: { "Force": 2, "Agilité": 1, "Endurance": 2, "Esprit": 0, "Présence": 0 }, pv: 20, pv_niveau: 5,
+    equipement: { arme_principale: { nom: "Épée", note: "1d8" }, arme_secondaire: { nom: "Bouclier", note: "parade" }, armure: { nom: "Armure de mailles" } },
+    sac: [{ nom: "Corde", qte: 1, poids: 1 }],
+    ressources: { "Rations": 3, "Potions de soin": 1 }, or: 12,
+    voies: [
+      { nom: "Barbare", ligne: "Force brute et cœur ardent.", bonus: { "Force": 1 }, ressource: { "Rage": 2 },
+        talents: [ { nom: "Rage", desc: "Dépense 1 Rage : pendant un combat, frappe plus fort et ignore la fatigue." },
+                   { nom: "Peau dure", desc: "Sans armure lourde, encaisse comme s'il en portait une." },
+                   { nom: "Jamais à terre", desc: "Une fois par jour, se relève à 1 PV au lieu de tomber." } ] },
+      { nom: "Paladin", ligne: "Chevalier fidèle à un serment, protecteur des faibles.", bonus: { "Présence": 1 }, ressource: { "Serment": 2 },
+        talents: [ { nom: "Frappe sacrée", desc: "Dépense 1 Serment : un coup de lumière, redoutable contre les créatures maléfiques." },
+                   { nom: "Mains guérisseuses", desc: "Une fois par repos, soigne 1d8+Présence PV à soi ou à un allié." },
+                   { nom: "Aura de courage", desc: "Les alliés proches ne connaissent pas la peur." } ] },
+      { nom: "Maître d'armes", ligne: "Technique et précision plutôt que force brute.", bonus: { "Agilité": 1 }, ressource: { "Manœuvres": 3 },
+        talents: [ { nom: "Manœuvres", desc: "Dépense 1 Manœuvre : désarmer, renverser, repousser ou riposter." },
+                   { nom: "Œil exercé", desc: "Devine le point faible d'un adversaire après un échange." },
+                   { nom: "Tourbillon", desc: "Une fois par combat, atteint tous les adversaires à portée." } ] }
+    ] },
+  { nom: "Rôdeur", ligne: "Éclaireur agile, à l'aise dans la nature et dans l'ombre.",
+    caracs: { "Force": 1, "Agilité": 2, "Endurance": 1, "Esprit": 1, "Présence": 0 }, pv: 17, pv_niveau: 4,
+    equipement: { arme_principale: { nom: "Arc", note: "1d8, à distance" }, arme_secondaire: { nom: "Dague", note: "1d4" }, armure: { nom: "Armure de cuir" }, cape: { nom: "Cape de voyage" } },
+    sac: [{ nom: "Corde", qte: 1, poids: 1 }],
+    ressources: { "Rations": 4, "Flèches": 20, "Potions de soin": 1 }, or: 10,
+    voies: [
+      { nom: "Archer", ligne: "Chaque flèche compte.", bonus: { "Agilité": 1 }, ressource: {},
+        talents: [ { nom: "Tir précis", desc: "Prend un instant pour viser : la flèche suivante touche un point faible." },
+                   { nom: "Volée", desc: "Une fois par combat, tire sur tous les adversaires visibles." },
+                   { nom: "Flèche enchantée", desc: "Ses flèches brillent, éclairent et repoussent les créatures de l'ombre." } ] },
+      { nom: "Voleur", ligne: "Serrures, pièges, poches et cachettes.", bonus: { "Agilité": 1 }, ressource: {},
+        talents: [ { nom: "Coup en traître", desc: "Contre un adversaire surpris ou distrait, l'attaque est bien plus efficace." },
+                   { nom: "Doigts de fée", desc: "Crochète, chaparde et désamorce là où d'autres n'essaient même pas." },
+                   { nom: "Disparition", desc: "Une fois par scène, se fond dans l'ombre même observé." } ] },
+      { nom: "Traqueur", ligne: "Pisteur des terres sauvages, accompagné d'une bête fidèle.", bonus: { "Esprit": 1 }, ressource: {},
+        talents: [ { nom: "Compagnon animal", desc: "Une bête fidèle l'accompagne, l'aide et flaire le danger." },
+                   { nom: "Piste", desc: "Retrouve n'importe quelle trace, même ancienne." },
+                   { nom: "Enfant des bois", desc: "Ne se perd jamais ; la nature ne lui tend pas d'embuscade." } ] }
+    ] },
+  { nom: "Mage", ligne: "Lanceur de sorts, savant et curieux.",
+    caracs: { "Force": 0, "Agilité": 0, "Endurance": 1, "Esprit": 3, "Présence": 1 }, pv: 14, pv_niveau: 3,
+    equipement: { arme_principale: { nom: "Bâton", note: "1d6" }, armure: { nom: "Robe" }, accessoire_1: { nom: "Pendentif-focus", note: "canalise la magie" } },
+    sac: [{ nom: "Grimoire", qte: 1, poids: 1 }],
+    ressources: { "Magie": 3, "Rations": 3, "Potions de soin": 1 }, or: 14,
+    voies: [
+      { nom: "Élémentaliste", ligne: "Feu, glace, vent et foudre.", bonus: { "Esprit": 1 }, ressource: { "Magie": 1 },
+        talents: [ { nom: "Trait élémentaire", desc: "Dépense 1 Magie : un trait de feu, de glace ou de foudre (2d8)." },
+                   { nom: "Bourrasque", desc: "Dépense 1 Magie : repousse tous les adversaires proches." },
+                   { nom: "Tempête", desc: "Une fois par jour, déchaîne les éléments sur une zone entière." } ] },
+      { nom: "Protecteur", ligne: "Boucliers magiques, soins et protections.", bonus: { "Endurance": 1 }, ressource: { "Magie": 1 },
+        talents: [ { nom: "Bouclier magique", desc: "Dépense 1 Magie : absorbe le prochain coup porté à un allié." },
+                   { nom: "Soin", desc: "Dépense 1 Magie : soigne 1d8+Esprit PV." },
+                   { nom: "Sanctuaire", desc: "Une fois par jour, un cercle que les ennemis ne peuvent franchir." } ] },
+      { nom: "Devin", ligne: "Visions, présages et secrets.", bonus: { "Présence": 1 }, ressource: { "Présages": 2 },
+        talents: [ { nom: "Présage", desc: "Dépense 1 Présage : relance un jet raté." },
+                   { nom: "Vision", desc: "Une fois par repos, pose une question au MJ : réponse vraie mais imagée." },
+                   { nom: "Fil du destin", desc: "Une fois par jour, transforme un échec en réussite." } ] }
+    ] },
+  { nom: "Barde", ligne: "Musicien, conteur, beau parleur et lame fine.",
+    caracs: { "Force": 0, "Agilité": 1, "Endurance": 1, "Esprit": 1, "Présence": 2 }, pv: 16, pv_niveau: 4,
+    equipement: { arme_principale: { nom: "Rapière", note: "1d6" }, armure: { nom: "Pourpoint de cuir" }, accessoire_1: { nom: "Luth", note: "chansons" } },
+    sac: [{ nom: "Carnet de chansons", qte: 1, poids: 1 }],
+    ressources: { "Inspiration": 2, "Rations": 3, "Potions de soin": 1 }, or: 18,
+    voies: [
+      { nom: "Skalde", ligne: "Chants de bataille au premier rang.", bonus: { "Force": 1 }, ressource: {},
+        talents: [ { nom: "Chant de bravoure", desc: "Dépense 1 Inspiration : les alliés sont plus forts pour un combat." },
+                   { nom: "Cri retentissant", desc: "Fait fuir les adversaires faibles, ébranle les forts." },
+                   { nom: "Hymne", desc: "Une fois par jour, galvanise toute une foule." } ] },
+      { nom: "Diplomate", ligne: "Les mots comme meilleures armes.", bonus: { "Présence": 1 }, ressource: {},
+        talents: [ { nom: "Langue d'argent", desc: "Dépense 1 Inspiration : transforme un refus en négociation." },
+                   { nom: "Réseau", desc: "Connaît quelqu'un dans chaque ville : informations, faveurs, prix réduits." },
+                   { nom: "Déguisement", desc: "Peut se faire passer pour presque n'importe qui le temps d'une scène." } ] },
+      { nom: "Conteur", ligne: "Les légendes lui obéissent un peu.", bonus: { "Esprit": 1 }, ressource: {},
+        talents: [ { nom: "Berceuse", desc: "Dépense 1 Inspiration : endort ou apaise les créatures proches." },
+                   { nom: "Mémoire des légendes", desc: "Connaît une histoire sur presque tout lieu, objet ou créature." },
+                   { nom: "Conte vivant", desc: "Une fois par jour, une histoire racontée prend brièvement vie." } ] }
+    ] }
+];
+
+
+/* =====================================================================
+   1. CAMPAGNES — les univers, et seulement les univers.
+   Une campagne décrit un monde : cadre, ton, peuples, quête, actes,
+   menace, PNJ, lieux, bestiaire. Elle peut fournir ses propres classes
+   (archetypes) ; sinon le moteur utilise CLASSES_GENERIQUES.
+   Ajouter un objet ici suffit pour proposer un nouvel univers ; le
+   « thème libre » en génère un à la volée avec Claude.
+   ===================================================================== */
+const VALOMBRE = {
   id: "cendres-de-valombre",
+  public: "epique",
   titre: "Les Cendres de Valombre",
   sous_titre: "Le soleil s'éteint. Quelqu'un doit rallumer les Braises.",
   monnaie: "po",
@@ -55,15 +167,6 @@ Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaqu
     { nom: "L'Église de l'Aube", ligne: "culte officiel de Solenne à Aurelle, puissant, garde la Braise de l'Aube ; ses paladins forment l'Ordre de l'Aube." },
     { nom: "Les Lanterniers", ligne: "guilde marchande qui vend l'huile et la lumière ; s'enrichit de chaque jour plus court, pragmatique, achète et vend de tout." },
     { nom: "La Cour des Cendres", ligne: "culte secret qui sert Vharos ; ses fidèles portent une braise noire sous la langue." }
-  ],
-
-  // Les caractéristiques, leur usage, et les bornes des modificateurs.
-  caracteristiques: [
-    { nom: "Force",     usage: "frapper, soulever, enfoncer, porter" },
-    { nom: "Agilité",   usage: "esquiver, viser, se faufiler, crocheter" },
-    { nom: "Endurance", usage: "encaisser, résister au poison, au froid, à la cendre" },
-    { nom: "Esprit",    usage: "magie, savoir, perception, déchiffrer" },
-    { nom: "Présence",  usage: "convaincre, intimider, marchander, inspirer" }
   ],
 
   peuples: [
@@ -176,21 +279,6 @@ Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaqu
       ] }
   ],
 
-  // Progression : l'XP est accordée par le MJ, les niveaux sont calculés par l'app.
-  // Au niveau `niveau_voie`, le héros choisit une voie de sa classe ; ses talents
-  // se débloquent aux niveaux listés. Aux niveaux pairs : +1 à une caractéristique.
-  progression: {
-    seuils_xp: [0, 5, 12, 21, 32, 45, 60, 78],   // XP pour atteindre les niveaux 1 à 8
-    niveau_voie: 3,
-    niveaux_talents: [3, 5, 7],
-    niveaux_carac: [2, 4, 6, 8],
-    carac_max: 5,
-    xp_guide: "1 XP : obstacle ou combat mineur. 2 XP : combat sérieux, quête secondaire, découverte importante. 4 XP : boss, étape majeure de la quête."
-  },
-
-  // Ressources qui se rechargent pleinement au repos (les autres se consomment).
-  ressources_rechargeables: ["Lueur", "Rage", "Serment", "Manœuvres", "Inspiration", "Présages"],
-
   quete_principale: "Découvrir pourquoi les Cinq Braises s'éteignent, les rallumer et empêcher Vharos de se relever.",
 
   actes: [
@@ -242,10 +330,1020 @@ Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaqu
 
   economie: "Prix indicatifs : nuit à l'auberge 3 po, repas 1 po, ration 1 po, potion de soin 15 po (rend 2d4+2 PV), flasque d'huile 2 po, arme courante 10–25 po, armure 30–80 po, objet rare 100 po et plus. Les Lanterniers rachètent le butin à moitié prix.",
 
-  ouverture: "Le héros arrive à Hautegrève au crépuscule, alors que la cendre tombe pour la première fois sur le bourg. La cloche sonne : quelque chose remonte de la route des morts."
+  objectif_initial: "Survivre à la nuit qui tombe sur Hautegrève.",
+  ouverture: "Arrivée à Hautegrève au crépuscule, alors que la cendre tombe pour la première fois sur le bourg. La cloche sonne : quelque chose remonte de la route des morts."
 };
 
-/*__MOTEUR__*/
+/* Univers familial : pensé pour jouer avec un enfant. Pas de mort ni de
+   violence : les adversaires sont ensorcelés ou grognons, et vaincus ils
+   s'enfuient, s'endorment ou retrouvent leurs couleurs. */
+const COULEURS = {
+  id: "pays-des-couleurs-perdues",
+  public: "famille",
+  titre: "Le Pays des Couleurs Perdues",
+  sous_titre: "Le Brouillard Gris efface les couleurs. Il faut les ramener !",
+  monnaie: "écus",
+
+  cadre: `La vallée de Bellevoie est le pays le plus coloré du monde : les rivières y sont turquoise, les moutons roses et les maisons chantent quand il pleut. Chaque couleur est gardée par une Gemme, et les cinq Gemmes brillent au sommet de la Tour Arc-en-Ciel.
+Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grande Fête des Couleurs, a volé les Gemmes et lancé le Brouillard Gris. Partout où il passe, les couleurs s'effacent, les rires s'éteignent et les animaux deviennent grognons. Les Gemmes ont été cachées aux quatre coins de la vallée, chacune gardée par une créature ensorcelée.`,
+
+  ton: "Conte merveilleux et drôle, pour enfants. Aventure, entraide, curiosité, petites frayeurs vite rassurées. Les méchants sont surtout tristes, vexés ou ensorcelés ; personne ne meurt, personne n'est blessé gravement.",
+
+  histoire: [
+    "Il y a très longtemps, la Fée des Couleurs peignit la vallée et confia ses cinq Gemmes aux habitants.",
+    "Chaque printemps, la Grande Fête des Couleurs réunit tous les peuples de Bellevoie autour de la Tour Arc-en-Ciel.",
+    "Grisaille, une petite sorcière très douée, n'y a jamais été invitée : tout le monde avait oublié qu'elle existait.",
+    "Cette année, la veille de la fête, les Gemmes ont disparu et le Brouillard Gris s'est levé."
+  ],
+
+  factions: [
+    { nom: "Le Conseil des Lanternes", ligne: "les sages du village, un peu dépassés, qui confient la mission aux héros." },
+    { nom: "Les Marchands-Hérissons", ligne: "colporteurs piquants mais honnêtes, qui vendent de tout dans leurs carrioles." },
+    { nom: "Les Grisouilles", ligne: "petits nuages grognons au service de Grisaille, qui chipent les couleurs." }
+  ],
+
+  peuples: [
+    { nom: "Enfant de Bellevoie", bonus: { "Présence": 1, "Endurance": 1 },
+      ligne: "Humain du village, curieux de tout, connaît tout le monde.",
+      trait: "Les habitants lui font confiance et l'aident volontiers." },
+    { nom: "Renardin", bonus: { "Agilité": 1, "Présence": 1 },
+      ligne: "Renard qui parle, rusé et beau parleur, toujours une blague en réserve.",
+      trait: "Sent les pistes et les mensonges ; se faufile partout." },
+    { nom: "Ourson des Collines", bonus: { "Force": 1, "Endurance": 1 },
+      ligne: "Ourson costaud et gourmand, au grand cœur et au gros câlin.",
+      trait: "Très fort, n'a jamais froid, trouve toujours du miel." },
+    { nom: "Lutin des Lanternes", bonus: { "Agilité": 1, "Esprit": 1 },
+      ligne: "Minuscule lutin lumineux, bricoleur et un peu magicien.",
+      trait: "Brille dans le noir et répare presque tout." },
+    { nom: "Fée-Libellule", bonus: { "Esprit": 1, "Présence": 1 },
+      ligne: "Petite fée aux ailes de libellule, rêveuse et savante.",
+      trait: "Vole un peu et parle aux fleurs et aux insectes." }
+  ],
+
+  quete_principale: "Retrouver les cinq Gemmes de Couleur, chasser le Brouillard Gris et comprendre pourquoi Grisaille est si fâchée.",
+
+  actes: [
+    { n: 1, titre: "Le Brouillard se lève",
+      but: "Découvrir que les Gemmes ont disparu, recevoir la mission du Conseil des Lanternes et suivre la piste des Grisouilles." },
+    { n: 2, titre: "Les cinq Gemmes",
+      but: "Retrouver les Gemmes dans la Forêt-qui-Chuchote, le Lac Miroir, les Collines-Bonbons, la Grotte aux Échos et le Nuage-Château, chacune gardée par une créature ensorcelée qu'il faut libérer. Indice : Grisaille est seule et triste." },
+    { n: 3, titre: "La Tour Arc-en-Ciel",
+      but: "Monter dans la Tour, affronter les tours de magie de Grisaille, lui rendre le sourire en l'invitant à la fête, et replacer les Gemmes." }
+  ],
+
+  menace: {
+    nom: "Brouillard",
+    paliers: [
+      "Quelques taches grises apparaissent ; les fleurs pâlissent.",
+      "Les rivières deviennent grises ; les animaux sont grognons.",
+      "Le village perd ses couleurs ; plus personne ne chante.",
+      "Le ciel lui-même devient gris ; les Grisouilles sont partout.",
+      "Le grand Brouillard recouvre tout : il faut agir maintenant !"
+    ]
+  },
+
+  pnj_cles: [
+    { nom: "Mamie Pétunia", ligne: "doyenne du Conseil, chapeau à fleurs, toujours un gâteau dans son panier." },
+    { nom: "Pic-Pic", ligne: "marchand-hérisson bavard, vend de tout et exagère toujours un peu." },
+    { nom: "Bulle", ligne: "Grisouille maladroite qui a quitté Grisaille et voudrait se faire des amis." },
+    { nom: "Grisaille", ligne: "petite sorcière en manteau gris, très douée et très vexée ; au fond, elle voulait juste être invitée." }
+  ],
+
+  lieux: [
+    { nom: "Bellevoie", ligne: "Village aux maisons qui chantent ; auberge du « Chaudron Joyeux » (2 écus la nuit), marché, Conseil des Lanternes." },
+    { nom: "La Forêt-qui-Chuchote", ligne: "Arbres bavards qui se racontent des secrets ; gardée par un Hibou géant ensorcelé." },
+    { nom: "Le Lac Miroir", ligne: "Lac où les reflets font ce qu'ils veulent ; une Grenouille-Reine y garde une Gemme." },
+    { nom: "Les Collines-Bonbons", ligne: "Collines de sucre où pousse le meilleur miel ; un Golem de guimauve y monte la garde." },
+    { nom: "La Grotte aux Échos", ligne: "Grotte où les échos répondent avec des devinettes ; un Dragonnet grognon y dort sur une Gemme." },
+    { nom: "Le Nuage-Château", ligne: "Château flottant de Grisaille ; on y monte par un escalier d'arc-en-ciel cassé." },
+    { nom: "La Tour Arc-en-Ciel", ligne: "Tour au centre de la vallée où doivent briller les cinq Gemmes." }
+  ],
+
+  bestiaire: [
+    "Grisouilles : petits nuages grognons qui chipent les couleurs ; un bon coup les fait éternuer et s'envoler (PV 3–5).",
+    "Corbeaux-gris : chapardeurs bruyants, on peut les distraire avec quelque chose de brillant (PV 4).",
+    "Gardiens ensorcelés : Hibou géant, Grenouille-Reine, Golem de guimauve, Dragonnet grognon (PV 12–18) ; vaincus, ils retrouvent leurs couleurs et deviennent amis.",
+    "Grisaille : boss final (PV 30) ; vaincue, elle n'est pas punie mais consolée."
+  ],
+
+  economie: "Prix : nuit à l'auberge 2 écus, repas 1 écu, potion de soin (sirop de framboise magique) 8 écus, objet courant 5–15 écus, objet magique 40 écus et plus.",
+
+  objectif_initial: "Découvrir ce qui arrive aux couleurs de Bellevoie.",
+  ouverture: "Le matin de la Grande Fête des Couleurs, à Bellevoie. En ouvrant la fenêtre, une tache grise s'étale sur le pré, et le coq a oublié comment chanter."
+};
+
+const CAMPAGNES_INTEGREES = [VALOMBRE, COULEURS];
+
+// La campagne de la partie en cours (intégrée ou générée par le thème libre).
+let CAMPAGNE = VALOMBRE;
+const classesDe = (c) => c.archetypes || CLASSES_GENERIQUES;
+
+/* =====================================================================
+   2. UTILITAIRES
+   ===================================================================== */
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const entier = (v, def = 0) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? Math.round(Number(v)) : def);
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const texte = (v, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const signe = (n) => (n >= 0 ? "+" + n : "−" + Math.abs(n));
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function avecDelai(promesse, ms, message = "délai dépassé") {
+  let t;
+  return Promise.race([
+    Promise.resolve(promesse).finally(() => clearTimeout(t)),
+    new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(message), { code: "timeout" })), ms); })
+  ]);
+}
+
+// Seul point d'accès à la plateforme : claude.use(name). Jamais window.claude.xxx.
+function capacite(nom) {
+  try {
+    const c = window.claude;
+    if (!c || typeof c.use !== "function") return Promise.resolve(null);
+    return Promise.resolve(c.use(nom)).catch(() => null);
+  } catch { return Promise.resolve(null); }
+}
+
+const CARACS = CARACTERISTIQUES.map((c) => c.nom);
+const P = PROGRESSION;
+const nomCarac = (s) => CARACS.find((c) => norm(c) === norm(s)) || null;
+
+/* =====================================================================
+   3. CAMPAGNES — choix, validation d'un univers généré.
+   ===================================================================== */
+const Campagnes = {
+  // Résout la campagne d'une partie : intégrée (par id) ou générée (stockée dans la partie).
+  dePartie(etat) {
+    if (etat.campagne_generee) return Campagnes.valider(etat.campagne_generee, etat.public);
+    return CAMPAGNES_INTEGREES.find((c) => c.id === etat.campagne_id) || VALOMBRE;
+  },
+  activer(etat) { CAMPAGNE = Campagnes.dePartie(etat); return CAMPAGNE; },
+
+  // Valide et complète un univers produit par Claude. Ne garde que des
+  // champs texte bornés ; classes et règles restent celles du moteur.
+  valider(o, publicCible) {
+    const L = (v, n, max = 300) => (Array.isArray(v) ? v : []).map((x) => texte(x, max)).filter(Boolean).slice(0, n);
+    const nomLigne = (v, n) => (Array.isArray(v) ? v : []).map((x) => ({ nom: texte(x?.nom, 60), ligne: texte(x?.ligne, 300) })).filter((x) => x.nom).slice(0, n);
+    const pairesParDefaut = [["Présence", "Endurance"], ["Agilité", "Esprit"], ["Force", "Endurance"], ["Agilité", "Présence"], ["Esprit", "Présence"]];
+    const peuples = (Array.isArray(o?.peuples) ? o.peuples : []).slice(0, 6).map((p, i) => {
+      let cles = Object.keys(p?.bonus || {}).map(nomCarac).filter(Boolean);
+      cles = [...new Set(cles)].slice(0, 2);
+      if (cles.length < 2) cles = pairesParDefaut[i % pairesParDefaut.length];
+      return { nom: texte(p?.nom, 40), ligne: texte(p?.ligne, 250), trait: texte(p?.trait, 200), bonus: { [cles[0]]: 1, [cles[1]]: 1 } };
+    }).filter((p) => p.nom);
+    if (!peuples.length) peuples.push({ nom: "Humain", ligne: "Habitant ordinaire de ce monde.", trait: "S'adapte à tout.", bonus: { "Présence": 1, "Endurance": 1 } });
+    const actes = (Array.isArray(o?.actes) ? o.actes : []).slice(0, 3).map((a, i) => ({ n: i + 1, titre: texte(a?.titre, 60) || `Acte ${i + 1}`, but: texte(a?.but, 400) }));
+    while (actes.length < 3) actes.push({ n: actes.length + 1, titre: `Acte ${actes.length + 1}`, but: "Faire avancer la quête principale." });
+    const paliers = L(o?.menace?.paliers, 5, 200);
+    while (paliers.length < 5) paliers.push("La menace grandit.");
+    const lieux = nomLigne(o?.lieux, 8);
+    if (!lieux.length) lieux.push({ nom: "Point de départ", ligne: "Là où commence l'aventure." });
+    return {
+      id: texte(o?.id, 40) || "theme-libre",
+      genere: true,
+      public: publicCible === "famille" ? "famille" : "epique",
+      titre: texte(o?.titre, 70) || "Aventure",
+      sous_titre: texte(o?.sous_titre, 120),
+      monnaie: texte(o?.monnaie, 15) || "po",
+      cadre: texte(o?.cadre, 1500),
+      ton: texte(o?.ton, 400),
+      histoire: L(o?.histoire, 6),
+      factions: nomLigne(o?.factions, 4),
+      peuples,
+      quete_principale: texte(o?.quete_principale, 300) || "Accomplir la grande quête.",
+      actes,
+      menace: { nom: texte(o?.menace?.nom, 30) || "Menace", paliers },
+      pnj_cles: nomLigne(o?.pnj_cles, 4),
+      lieux,
+      bestiaire: L(o?.bestiaire, 8, 200),
+      economie: texte(o?.economie, 400) || "Prix habituels d'un monde médiéval-fantastique.",
+      objectif_initial: texte(o?.objectif_initial, 200) || "Découvrir ce qui se passe.",
+      ouverture: texte(o?.ouverture, 400) || "L'aventure commence."
+    };
+  }
+};
+
+/* =====================================================================
+   4. ÉTAT DE JEU — création, règles, application des changements.
+   L'état JSON fait foi : le MJ propose des changements, le moteur
+   les valide, les borne, et peut les refuser.
+   Une partie a 1 ou 2 héros ; chacun a sa fiche, son équipement et
+   son sac. L'or, la quête, les PNJ et les lieux sont communs.
+   ===================================================================== */
+const EMPLACEMENTS = [
+  { id: "arme_principale", label: "Arme principale", type: "arme" },
+  { id: "arme_secondaire", label: "Main gauche", type: "arme" },
+  { id: "armure", label: "Armure", type: "armure" },
+  { id: "cape", label: "Cape", type: "cape" },
+  { id: "accessoire_1", label: "Accessoire", type: "accessoire" },
+  { id: "accessoire_2", label: "Accessoire", type: "accessoire" }
+];
+const TYPES_EMPLACEMENT = ["arme", "armure", "cape", "accessoire"];
+const CHAMPS_HEROS = ["pv", "pv_max", "xp", "ressources", "ajouter_sac", "retirer_sac", "equiper", "caracs", "talents_ajoutes"];
+const LIMITE_PNJ = 4;
+const LIMITE_LIEUX = 30;
+const MAX_HEROS = 2;
+
+const Etat = {
+  classe: (h) => classesDe(CAMPAGNE).find((a) => a.nom === h.archetype) || classesDe(CAMPAGNE)[0],
+  peuple: (h) => CAMPAGNE.peuples.find((p) => p.nom === h.peuple),
+  voie: (h) => Etat.classe(h)?.voies.find((v) => v.nom === h.voie) || null,
+  herosParNom: (etat, nom) => etat.heros.find((h) => norm(h.nom) === norm(nom)) || null,
+  herosParId: (etat, id) => etat.heros.find((h) => h.id === id) || null,
+
+  creerHeros({ nom, peuple, archetype }, index) {
+    const a = classesDe(CAMPAGNE).find((x) => x.nom === archetype) || classesDe(CAMPAGNE)[0];
+    const p = CAMPAGNE.peuples.find((x) => x.nom === peuple) || CAMPAGNE.peuples[0];
+    const caracs = {};
+    for (const c of CARACS) caracs[c] = clamp((a.caracs[c] || 0) + (p.bonus[c] || 0), -2, P.carac_max);
+    const pv = a.pv + Math.max(0, caracs["Endurance"] || 0);
+    const ressources = clone(a.ressources);
+    const ressources_max = {};
+    for (const r of RESSOURCES_RECHARGEABLES) if (r in ressources) ressources_max[r] = ressources[r];
+    const equipement = {};
+    for (const e of EMPLACEMENTS) equipement[e.id] = a.equipement[e.id] ? { ...clone(a.equipement[e.id]), emplacement: e.type } : null;
+    return {
+      id: "h" + (index + 1),
+      nom: texte(nom, 30) || `Héros ${index + 1}`, peuple: p.nom, archetype: a.nom, voie: null,
+      niveau: 1, xp: 0, caracs, pv, pv_max: pv,
+      ressources, ressources_max, talents: [], choix_en_attente: [],
+      equipement,
+      sac: { objets: a.sac.map(Etat.objetPropre).filter(Boolean) },
+      or_depart: a.or
+    };
+  },
+
+  // `campagne` est l'objet univers (déjà activé), `heros` une liste de 1 ou 2 fiches de création.
+  creer({ campagne, public: pub, heros }) {
+    CAMPAGNE = campagne;
+    const liste = heros.slice(0, MAX_HEROS).map((h, i) => Etat.creerHeros(h, i));
+    // Deux héros ne peuvent pas porter le même nom (le MJ les désigne par leur nom).
+    if (liste[1] && norm(liste[1].nom) === norm(liste[0].nom)) liste[1].nom += " le Jeune";
+    const or = liste.reduce((s, h) => s + h.or_depart, 0);
+    liste.forEach((h) => delete h.or_depart);
+    return {
+      version: 2,
+      campagne_id: campagne.id,
+      campagne_generee: campagne.genere ? clone(campagne) : null,
+      public: pub === "famille" ? "famille" : "epique",
+      titre: campagne.titre,
+      cree_le: Date.now(),
+      maj: Date.now(),
+      tour: 0,
+      jour: 1,
+      heros: liste,
+      or,
+      quete: { principale: campagne.quete_principale, acte: 1, objectif_actuel: campagne.objectif_initial },
+      pnj: [],
+      lieu_actuel: campagne.lieux[0].nom,
+      lieux_connus: [{ nom: campagne.lieux[0].nom, note: campagne.lieux[0].ligne }],
+      menace: 1,
+      combat: null,
+      resume: "",
+      jet_en_attente: null,
+      suggestions: [],
+      options: { tier: "default", auto_voix: false }
+    };
+  },
+
+  // Complète un état chargé (champs manquants) sans rien inventer.
+  normaliser(e) {
+    const out = clone(e);
+    out.heros = (Array.isArray(out.heros) ? out.heros : []).slice(0, MAX_HEROS);
+    out.heros.forEach((h, i) => {
+      h.id = h.id || "h" + (i + 1);
+      h.caracs = h.caracs || {};
+      for (const c of CARACS) h.caracs[c] = entier(h.caracs[c], 0);
+      h.ressources = h.ressources || {}; h.ressources_max = h.ressources_max || {};
+      h.talents = h.talents || []; h.choix_en_attente = h.choix_en_attente || [];
+      h.equipement = h.equipement || {};
+      for (const emp of EMPLACEMENTS) if (!(emp.id in h.equipement)) h.equipement[emp.id] = null;
+      h.sac = { objets: Array.isArray(h.sac?.objets) ? h.sac.objets : [] };
+    });
+    out.options = Object.assign({ tier: "default", auto_voix: false }, out.options || {});
+    out.pnj = out.pnj || []; out.lieux_connus = out.lieux_connus || [];
+    out.quete = out.quete || { principale: "", acte: 1, objectif_actuel: "" };
+    out.suggestions = out.suggestions || [];
+    out.menace = clamp(entier(out.menace, 1), 1, 5);
+    return out;
+  },
+
+  modificateur(h, carac) {
+    let m = h.caracs[carac] || 0;
+    for (const e of EMPLACEMENTS) {
+      const o = h.equipement[e.id];
+      if (o && o.bonus && o.bonus[carac]) m += o.bonus[carac];
+    }
+    return m;
+  },
+  capaciteSac: (h) => 8 + 2 * Math.max(0, h.caracs["Force"] || 0),
+  poidsSac: (h) => h.sac.objets.reduce((s, o) => s + (o.poids ?? 1) * (o.qte ?? 1), 0),
+  niveauPourXp: (xp) => { let n = 1; P.seuils_xp.forEach((s, i) => { if (xp >= s) n = i + 1; }); return n; },
+  xpProchainNiveau: (h) => P.seuils_xp[h.niveau] ?? null,
+
+  objetPropre(o) {
+    if (!o || typeof o !== "object") return null;
+    const nom = texte(o.nom, 60);
+    if (!nom) return null;
+    const out = { nom, qte: clamp(entier(o.qte, 1), 1, 99), poids: clamp(entier(o.poids, 1), 0, 10) };
+    const note = texte(o.note, 80); if (note) out.note = note;
+    const emp = norm(o.emplacement);
+    if (TYPES_EMPLACEMENT.includes(emp)) out.emplacement = emp;
+    if (o.bonus && typeof o.bonus === "object") {
+      const b = {};
+      for (const [k, v] of Object.entries(o.bonus)) { const c = nomCarac(k); if (c && entier(v)) b[c] = clamp(entier(v), -2, 3); }
+      if (Object.keys(b).length) out.bonus = b;
+    }
+    return out;
+  },
+
+  /* Applique les changements proposés par le MJ. Fonction pure.
+     `idDefaut` : héros visé par les champs individuels écrits à la racine
+     (celui qui a agi ou lancé le dé). Retourne { etat, effets, refus } ;
+     les refus sont renvoyés au MJ au tour suivant. */
+  appliquer(etatInitial, ch, idDefaut) {
+    const etat = clone(etatInitial);
+    const effets = [], refus = [];
+    if (!ch || typeof ch !== "object") return { etat, effets, refus };
+    const deux = etat.heros.length > 1;
+    const pref = (h) => (deux ? `${h.nom} : ` : "");
+
+    // Or commun (un achat impossible est refusé en bloc)
+    if (entier(ch.or)) {
+      const d = entier(ch.or);
+      if (etat.or + d < 0) refus.push(`Or insuffisant : il n'y a que ${etat.or} ${CAMPAGNE.monnaie}, la dépense de ${-d} est annulée.`);
+      else { etat.or += d; effets.push(`${signe(d)} ${CAMPAGNE.monnaie}`); }
+    }
+
+    // Changements individuels : bloc "heros" par nom, plus champs à la racine.
+    const parHeros = new Map();
+    if (ch.heros && typeof ch.heros === "object" && !Array.isArray(ch.heros)) {
+      for (const [nom, sous] of Object.entries(ch.heros)) {
+        const h = Etat.herosParNom(etat, nom);
+        if (h && sous && typeof sous === "object") parHeros.set(h.id, { ...sous });
+        else if (!h) refus.push(`Héros inconnu : « ${texte(nom, 30)} ».`);
+      }
+    }
+    const racine = {};
+    for (const k of CHAMPS_HEROS) if (ch[k] !== undefined) racine[k] = ch[k];
+    if (Object.keys(racine).length) {
+      // L'XP à la racine récompense le groupe : chaque héros la reçoit.
+      const { xp, ...reste } = racine;
+      const cible = Etat.herosParId(etat, idDefaut) || etat.heros[0];
+      parHeros.set(cible.id, { ...reste, ...(parHeros.get(cible.id) || {}) });
+      if (xp !== undefined) for (const h of etat.heros) { const c = parHeros.get(h.id) || {}; if (c.xp === undefined) c.xp = xp; parHeros.set(h.id, c); }
+    }
+    for (const h of etat.heros) {
+      const c = parHeros.get(h.id);
+      if (c) Etat.appliquerHeros(etat, h, c, effets, refus, pref(h));
+    }
+
+    // Repos : c'est l'app qui en applique les effets, pour tout le groupe.
+    if (ch.repos) {
+      const type = norm(ch.repos);
+      for (const h of etat.heros) {
+        if (type === "auberge") {
+          h.pv = h.pv_max;
+          Object.assign(h.ressources, h.ressources_max);
+        } else if (type === "camp") {
+          const ration = Object.keys(h.ressources).find((r) => norm(r) === "rations");
+          if (ration && h.ressources[ration] > 0) {
+            h.ressources[ration] -= 1;
+            h.pv = Math.min(h.pv_max, h.pv + Math.ceil(h.pv_max / 2));
+            Object.assign(h.ressources, h.ressources_max);
+          } else {
+            h.pv = Math.min(h.pv_max, h.pv + Math.ceil(h.pv_max / 4));
+            refus.push(`${h.nom} n'avait aucune ration : repos médiocre, ressources non rechargées.`);
+          }
+        }
+      }
+      if (type === "auberge") effets.push("Repos à l'auberge : PV et ressources restaurés");
+      if (type === "camp") effets.push("Camp : −1 ration chacun, moitié des PV restaurés");
+    }
+
+    // Monde
+    const lieu = texte(ch.lieu_actuel, 80);
+    if (lieu && lieu !== etat.lieu_actuel) { etat.lieu_actuel = lieu; effets.push(`Lieu : ${lieu}`); Etat.noterLieu(etat, { nom: lieu }); }
+    for (const l of Array.isArray(ch.lieux_connus) ? ch.lieux_connus : []) Etat.noterLieu(etat, l);
+    const obj = texte(ch.objectif_actuel, 200);
+    if (obj && obj !== etat.quete.objectif_actuel) { etat.quete.objectif_actuel = obj; effets.push("Nouvel objectif"); }
+    if (ch.acte !== undefined && ch.acte !== null) {
+      const a = clamp(entier(ch.acte, etat.quete.acte), 1, CAMPAGNE.actes.length);
+      if (a !== etat.quete.acte) { etat.quete.acte = a; effets.push(`Acte ${a} : ${CAMPAGNE.actes[a - 1].titre}`); }
+    }
+    for (const p of Array.isArray(ch.pnj) ? ch.pnj : []) {
+      const nom = texte(p?.nom, 50); if (!nom) continue;
+      const fiche = { nom, ligne: texte(p.ligne, 160), attitude: texte(p.attitude, 20), vu: etat.tour };
+      const i = etat.pnj.findIndex((x) => norm(x.nom) === norm(nom));
+      if (i >= 0) { for (const [k, v] of Object.entries(fiche)) if (v !== "") etat.pnj[i][k] = v; continue; }
+      if (!fiche.attitude) fiche.attitude = "neutre";
+      if (etat.pnj.length >= LIMITE_PNJ) {
+        const plusAncien = etat.pnj.reduce((a, b) => ((a.vu ?? 0) <= (b.vu ?? 0) ? a : b));
+        etat.pnj = etat.pnj.filter((x) => x !== plusAncien);
+      }
+      etat.pnj.push(fiche);
+      effets.push(`Rencontre : ${nom}`);
+    }
+    if (entier(ch.menace)) {
+      const avant = etat.menace;
+      etat.menace = clamp(etat.menace + clamp(entier(ch.menace), -1, 1), 1, CAMPAGNE.menace.paliers.length);
+      if (etat.menace > avant) effets.push(`${CAMPAGNE.menace.nom} ${etat.menace}/${CAMPAGNE.menace.paliers.length}`);
+    }
+    if (entier(ch.jour) > 0) etat.jour += clamp(entier(ch.jour), 1, 30);
+    if (ch.combat !== undefined) {
+      if (ch.combat === null) etat.combat = null;
+      else if (Array.isArray(ch.combat?.ennemis)) {
+        const ennemis = ch.combat.ennemis.slice(0, 8).map((e) => {
+          const pv_max = clamp(entier(e?.pv_max, entier(e?.pv, 1)), 1, 999);
+          return { nom: texte(e?.nom, 40) || "Adversaire", pv: clamp(entier(e?.pv, pv_max), 0, pv_max), pv_max };
+        }).filter((e) => e.pv > 0);
+        etat.combat = ennemis.length ? { ennemis } : null;
+      }
+    }
+    return { etat, effets, refus };
+  },
+
+  appliquerHeros(etat, h, ch, effets, refus, pref) {
+    // Ressources
+    if (ch.ressources && typeof ch.ressources === "object") {
+      for (const [k, v] of Object.entries(ch.ressources)) {
+        const d = entier(v); if (!d) continue;
+        const nom = Object.keys(h.ressources).find((r) => norm(r) === norm(k)) || texte(k, 30);
+        if (!nom) continue;
+        const actuel = h.ressources[nom] ?? 0;
+        if (actuel + d < 0) { refus.push(`${h.nom} n'a pas assez de ${nom} (${actuel}).`); continue; }
+        let val = actuel + d;
+        if (nom in h.ressources_max) val = Math.min(val, h.ressources_max[nom]);
+        h.ressources[nom] = val;
+        effets.push(`${pref}${signe(d)} ${nom}`);
+      }
+    }
+    // Sac : retraits puis ajouts
+    for (const r of Array.isArray(ch.retirer_sac) ? ch.retirer_sac : []) {
+      const nom = typeof r === "string" ? r : r?.nom;
+      const qte = r && typeof r === "object" ? clamp(entier(r.qte, 1), 1, 99) : 1;
+      const i = h.sac.objets.findIndex((o) => norm(o.nom) === norm(nom));
+      if (i >= 0) {
+        const o = h.sac.objets[i];
+        o.qte -= qte;
+        if (o.qte <= 0) h.sac.objets.splice(i, 1);
+        effets.push(`${pref}− ${o.nom}`);
+        continue;
+      }
+      const emp = EMPLACEMENTS.find((e) => norm(h.equipement[e.id]?.nom) === norm(nom));
+      if (emp) { effets.push(`${pref}− ${h.equipement[emp.id].nom}`); h.equipement[emp.id] = null; continue; }
+      if (nom) refus.push(`« ${texte(nom, 60)} » n'est ni dans le sac ni sur ${h.nom}.`);
+    }
+    for (const brut of Array.isArray(ch.ajouter_sac) ? ch.ajouter_sac : []) {
+      const o = Etat.objetPropre(brut); if (!o) continue;
+      if (Etat.ajouterAuSac(h, o)) effets.push(`${pref}+ ${o.nom}${o.qte > 1 ? " ×" + o.qte : ""}`);
+      else refus.push(`Sac de ${h.nom} plein (${Etat.poidsSac(h)}/${Etat.capaciteSac(h)}) : « ${o.nom} » est laissé sur place.`);
+    }
+    // Équipement imposé par le MJ (trouvé et enfilé, reçu, brisé…)
+    if (ch.equiper && typeof ch.equiper === "object") {
+      for (const [slot, val] of Object.entries(ch.equiper)) {
+        const emp = EMPLACEMENTS.find((e) => e.id === slot);
+        if (!emp) { refus.push(`Emplacement inconnu : ${texte(slot, 30)}.`); continue; }
+        const ancien = h.equipement[slot];
+        if (val === null) { if (ancien) { h.equipement[slot] = null; Etat.rangerOuPerdre(h, ancien, effets, pref); } continue; }
+        const o = Etat.objetPropre(val); if (!o) continue;
+        delete o.qte; o.emplacement = emp.type;
+        h.equipement[slot] = o;
+        effets.push(`${pref}Équipé : ${o.nom}`);
+        if (ancien) Etat.rangerOuPerdre(h, ancien, effets, pref);
+      }
+    }
+    // Points de vie
+    if (entier(ch.pv_max)) {
+      const d = clamp(entier(ch.pv_max), -10, 10);
+      h.pv_max = Math.max(1, h.pv_max + d); h.pv = Math.min(h.pv, h.pv_max);
+      effets.push(`${pref}${signe(d)} PV max`);
+    }
+    if (entier(ch.pv)) {
+      const avant = h.pv;
+      h.pv = clamp(h.pv + entier(ch.pv), 0, h.pv_max);
+      if (h.pv !== avant) effets.push(`${pref}${signe(h.pv - avant)} PV`);
+      if (h.pv === 0 && avant > 0) effets.push(`${h.nom} est à terre !`);
+    }
+    // Caractéristiques (blessure durable, bénédiction : rare) et dons
+    if (ch.caracs && typeof ch.caracs === "object") {
+      for (const [k, v] of Object.entries(ch.caracs)) {
+        const c = nomCarac(k), d = clamp(entier(v), -1, 1);
+        if (!c || !d) continue;
+        h.caracs[c] = clamp(h.caracs[c] + d, -2, P.carac_max);
+        effets.push(`${pref}${c} ${signe(d)}`);
+      }
+    }
+    for (const t of (Array.isArray(ch.talents_ajoutes) ? ch.talents_ajoutes : []).slice(0, 1)) {
+      const nom = texte(t?.nom, 50), desc = texte(t?.desc, 200);
+      if (nom && desc && !h.talents.some((x) => norm(x.nom) === norm(nom))) {
+        h.talents.push({ nom, desc, special: true });
+        effets.push(`${pref}Don : ${nom}`);
+      }
+    }
+    // Expérience et niveaux
+    if (entier(ch.xp) > 0) {
+      const gain = clamp(entier(ch.xp), 1, 6);
+      h.xp += gain;
+      effets.push(`${pref}+${gain} XP`);
+      effets.push(...Etat.progresser(h).map((e) => pref + e));
+    }
+  },
+
+  ajouterAuSac(h, o) {
+    if (Etat.poidsSac(h) + o.poids * o.qte > Etat.capaciteSac(h)) return false;
+    const pile = h.sac.objets.find((x) => norm(x.nom) === norm(o.nom) && (x.note || "") === (o.note || ""));
+    if (pile) pile.qte = Math.min(99, pile.qte + o.qte);
+    else h.sac.objets.push(o);
+    return true;
+  },
+  rangerOuPerdre(h, objet, effets, pref = "") {
+    const o = Etat.objetPropre({ ...objet, qte: 1 });
+    if (o && Etat.ajouterAuSac(h, o)) effets.push(`${pref}${o.nom} rangé dans le sac`);
+    else if (o) effets.push(`${pref}${o.nom} abandonné (sac plein)`);
+  },
+  noterLieu(etat, l) {
+    const nom = texte(l?.nom, 80); if (!nom) return;
+    const note = texte(l?.note, 200);
+    const ex = etat.lieux_connus.find((x) => norm(x.nom) === norm(nom));
+    if (ex) { if (note) ex.note = note; return; }
+    etat.lieux_connus.push({ nom, note });
+    if (etat.lieux_connus.length > LIMITE_LIEUX) etat.lieux_connus.shift();
+  },
+
+  // Montées de niveau : PV, choix en attente (voie, caractéristique), talents.
+  progresser(h) {
+    const a = Etat.classe(h), effets = [];
+    const cible = Etat.niveauPourXp(h.xp);
+    while (h.niveau < cible) {
+      h.niveau += 1;
+      const gain = a.pv_niveau + Math.max(0, h.caracs["Endurance"] || 0);
+      h.pv_max += gain; h.pv += gain;
+      effets.push(`Niveau ${h.niveau} ! (+${gain} PV max)`);
+      if (P.niveaux_carac.includes(h.niveau)) h.choix_en_attente.push("carac");
+      if (h.niveau >= P.niveau_voie && !h.voie && !h.choix_en_attente.includes("voie")) h.choix_en_attente.push("voie");
+      if (h.voie) effets.push(...Etat.debloquerTalents(h));
+    }
+    return effets;
+  },
+  debloquerTalents(h) {
+    const v = Etat.voie(h), effets = [];
+    if (!v) return effets;
+    P.niveaux_talents.forEach((niv, i) => {
+      const t = v.talents[i];
+      if (t && h.niveau >= niv && !h.talents.some((x) => x.nom === t.nom)) {
+        h.talents.push({ nom: t.nom, desc: t.desc, voie: v.nom });
+        effets.push(`Talent : ${t.nom}`);
+      }
+    });
+    return effets;
+  },
+
+  // Choix du joueur (hors MJ). Chacun renvoie { etat, effets } ou null.
+  choisirVoie(etatInitial, idHeros, nomVoie) {
+    const etat = clone(etatInitial), h = Etat.herosParId(etat, idHeros);
+    const v = h && Etat.classe(h).voies.find((x) => x.nom === nomVoie);
+    if (!v || h.voie || !h.choix_en_attente.includes("voie")) return null;
+    h.voie = v.nom;
+    h.choix_en_attente.splice(h.choix_en_attente.indexOf("voie"), 1);
+    const effets = [`${h.nom} suit la voie : ${v.nom}`];
+    for (const [c, b] of Object.entries(v.bonus || {})) { h.caracs[c] = clamp(h.caracs[c] + b, -2, P.carac_max); effets.push(`${c} ${signe(b)}`); }
+    for (const [r, n] of Object.entries(v.ressource || {})) {
+      h.ressources[r] = (h.ressources[r] || 0) + n;
+      h.ressources_max[r] = (h.ressources_max[r] || 0) + n;
+      effets.push(`${r} +${n}`);
+    }
+    effets.push(...Etat.debloquerTalents(h));
+    return { etat, effets };
+  },
+  choisirCarac(etatInitial, idHeros, carac) {
+    const etat = clone(etatInitial), h = Etat.herosParId(etat, idHeros);
+    const c = nomCarac(carac);
+    if (!h || !c || !h.choix_en_attente.includes("carac") || h.caracs[c] >= P.carac_max) return null;
+    h.caracs[c] += 1;
+    h.choix_en_attente.splice(h.choix_en_attente.indexOf("carac"), 1);
+    return { etat, effets: [`${h.nom} : ${c} +1`] };
+  },
+  equiperDepuisSac(etatInitial, idHeros, index) {
+    const etat = clone(etatInitial), h = Etat.herosParId(etat, idHeros);
+    const o = h?.sac.objets[index];
+    if (!o || !o.emplacement) return null;
+    const slots = EMPLACEMENTS.filter((e) => e.type === o.emplacement);
+    const slot = slots.find((e) => !h.equipement[e.id]) || slots[0];
+    const effets = [];
+    const pris = { ...o }; delete pris.qte;
+    if (o.qte > 1) o.qte -= 1; else h.sac.objets.splice(index, 1);
+    const ancien = h.equipement[slot.id];
+    h.equipement[slot.id] = pris;
+    effets.push(`${h.nom} équipe : ${pris.nom}`);
+    if (ancien) Etat.rangerOuPerdre(h, { ...ancien, emplacement: ancien.emplacement || slot.type }, effets);
+    return { etat, effets };
+  },
+  desequiper(etatInitial, idHeros, slot) {
+    const etat = clone(etatInitial), h = Etat.herosParId(etat, idHeros);
+    const o = h?.equipement[slot]; if (!o) return null;
+    const emp = EMPLACEMENTS.find((e) => e.id === slot);
+    const range = Etat.objetPropre({ ...o, qte: 1, emplacement: o.emplacement || emp.type });
+    if (!Etat.ajouterAuSac(h, range)) return { etat: etatInitial, effets: [], refus: "Le sac est plein." };
+    h.equipement[slot] = null;
+    return { etat, effets: [`${h.nom} range ${o.nom} dans son sac`] };
+  },
+  jeter(etatInitial, idHeros, index) {
+    const etat = clone(etatInitial), h = Etat.herosParId(etat, idHeros);
+    const o = h?.sac.objets[index]; if (!o) return null;
+    h.sac.objets.splice(index, 1);
+    return { etat, effets: [`${h.nom} abandonne : ${o.nom}`] };
+  }
+};
+
+/* =====================================================================
+   5. DÉS — d20 + modificateur (+ bonus de situation) contre un DD caché.
+   C'est l'app qui tranche réussite / échec, jamais le texte du MJ.
+   ===================================================================== */
+const Des = {
+  d20() {
+    const buf = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= 4294967280); // pas de biais de modulo
+    return (x % 20) + 1;
+  },
+  resoudre(h, jet, de = Des.d20()) {
+    const mod = Etat.modificateur(h, jet.carac);
+    const bonus = jet.bonus || 0;
+    const total = de + mod + bonus;
+    const issue = de === 20 ? "critique" : de === 1 ? "fumble" : total >= jet.dd ? "reussite" : "echec";
+    const libelle = { critique: "RÉUSSITE CRITIQUE", fumble: "ÉCHEC CRITIQUE", reussite: "RÉUSSITE", echec: "ÉCHEC" }[issue];
+    const calcul = `${de} ${signe(mod)}${bonus ? " " + signe(bonus) : ""} = ${total}`;
+    return {
+      heros: h.nom, carac: jet.carac, raison: jet.raison, de, mod, bonus, total, dd: jet.dd, issue, libelle,
+      affiche: `${jet.carac} : ${calcul}`,
+      pourMJ: `Jet ${/^[AEIOUÉ]/i.test(jet.carac) ? "d'" : "de "}${jet.carac} de ${h.nom} (${jet.raison}) : ${calcul} contre DD ${jet.dd} → ${libelle}${de === 20 ? " (20 naturel)" : de === 1 ? " (1 naturel)" : ""}.`
+    };
+  },
+  formule(h, jet) {
+    const total = Etat.modificateur(h, jet.carac) + (jet.bonus || 0);
+    return "d20" + (total > 0 ? "+" + total : total < 0 ? "-" + Math.abs(total) : "");
+  }
+};
+
+/* =====================================================================
+   6. STOCKAGE — db de la plateforme (style Firestore), repli en mémoire.
+   Collection "parties" : un document par partie (l'état complet).
+   Collection "parties/{id}/journal" : un document par entrée du récit.
+   On n'écrit JAMAIS de données de départ si une lecture a échoué.
+   ===================================================================== */
+const DELAI_DB = 10000;
+const Stockage = {
+  db: null,
+  partieId: null,
+  memoire: { parties: {}, journaux: {} },
+  file: Promise.resolve(),
+  onErreur: () => {},
+
+  get persistant() { return !!this.db; },
+
+  async init() {
+    this.db = await avecDelai(capacite("db"), 15000).catch(() => null);
+    return this.persistant;
+  },
+
+  idEntree: (n) => String(n).padStart(7, "0"),
+  cheminJournal(id = this.partieId) { return `parties/${id}/journal`; },
+
+  // Liste des parties, la plus récente d'abord. Lève une erreur si la lecture échoue.
+  async lister() {
+    if (!this.db) return Object.values(this.memoire.parties).sort((a, b) => b.maj - a.maj).map(Stockage.apercu);
+    const snap = await avecDelai(this.db.collection("parties").orderBy("maj", "desc").limit(30).get(), DELAI_DB);
+    if (!snap.docs.length && snap.metadata && snap.metadata.fromCache) throw Object.assign(new Error("hors ligne"), { code: "cache" });
+    return snap.docs.map((d) => Stockage.apercu({ ...d.data(), id: d.id }));
+  },
+  apercu: (e) => ({
+    id: e.id, titre: e.titre || "Partie", public: e.public, maj: e.maj || 0, tour: e.tour || 0,
+    acte: e.quete?.acte || 1, lieu: e.lieu_actuel || "",
+    heros: (e.heros || []).map((h) => ({ nom: h.nom, archetype: h.archetype, voie: h.voie, niveau: h.niveau }))
+  }),
+
+  async charger(id) {
+    if (!this.db) {
+      const e = this.memoire.parties[id];
+      if (!e) throw new Error("partie introuvable");
+      this.partieId = id;
+      const { entrees, plus } = await this.journalAvant(null, 40);
+      return { etat: Etat.normaliser(e), journal: entrees, plusAncien: plus };
+    }
+    const doc = await avecDelai(this.db.doc(`parties/${id}`).get(), DELAI_DB);
+    if (!doc.exists) throw Object.assign(new Error("partie introuvable"), { code: doc.metadata?.fromCache ? "cache" : "absent" });
+    this.partieId = id;
+    const etat = Etat.normaliser(doc.data());
+    const { entrees, plus } = await this.journalAvant(null, 40);
+    return { etat, journal: entrees, plusAncien: plus };
+  },
+
+  async journalAvant(n, limite = 40) {
+    if (!this.db) {
+      const liste = (this.memoire.journaux[this.partieId] || []).filter((e) => n == null || e.n < n);
+      return { entrees: clone(liste.slice(-limite)), plus: liste.length > limite };
+    }
+    let q = this.db.collection(this.cheminJournal());
+    if (n != null) q = q.where("n", "<", n);
+    q = q.orderBy("n", "desc").limit(limite + 1);
+    const snap = await avecDelai(q.get(), DELAI_DB);
+    const docs = snap.docs.map((d) => clone(d.data()));
+    return { entrees: docs.slice(0, limite).reverse(), plus: docs.length > limite };
+  },
+
+  // Les écritures passent par une file : une seule à la fois.
+  ecrire(fn) {
+    const suite = this.file.then(fn);
+    this.file = suite.catch((e) => { console.error(e); this.onErreur(e); });
+    return suite;
+  },
+  sauverEtat(etat) {
+    const copie = clone({ ...etat, maj: Date.now() }), id = this.partieId;
+    if (!this.db) { this.memoire.parties[id] = { ...copie, id }; return Promise.resolve(); }
+    return this.ecrire(() => avecDelai(this.db.doc(`parties/${id}`).set(copie), DELAI_DB)).catch(() => {});
+  },
+  ajouterEntree(entree) {
+    const copie = clone(entree), id = this.partieId;
+    if (!this.db) { (this.memoire.journaux[id] ||= []).push(copie); return Promise.resolve(); }
+    return this.ecrire(() => avecDelai(this.db.doc(`${this.cheminJournal(id)}/${this.idEntree(entree.n)}`).set(copie), DELAI_DB)).catch(() => {});
+  },
+  async creerPartie(etat) {
+    this.partieId = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await this.sauverEtat(etat);
+    return this.partieId;
+  },
+  // Supprime l'état, puis le journal par paquets (sans relance automatique).
+  async supprimer(id) {
+    if (!this.db) { delete this.memoire.parties[id]; delete this.memoire.journaux[id]; return; }
+    await this.ecrire(async () => {
+      await avecDelai(this.db.doc(`parties/${id}`).delete(), DELAI_DB);
+      for (let paquet = 0; paquet < 40; paquet++) {
+        const snap = await avecDelai(this.db.collection(this.cheminJournal(id)).limit(50).get(), DELAI_DB);
+        if (!snap.docs.length) break;
+        for (const d of snap.docs) await avecDelai(this.db.doc(`${this.cheminJournal(id)}/${d.id}`).delete(), DELAI_DB);
+      }
+    });
+  }
+};
+
+/* =====================================================================
+   7. LE MJ — prompt, contexte, appel à Claude, validation de la réponse.
+   Claude n'a aucune mémoire : chaque appel contient tout.
+   ===================================================================== */
+const ECHANGES_EN_CONTEXTE = 8;
+
+function reglesMJ(etat) {
+  const famille = etat.public === "famille";
+  const deux = etat.heros.length > 1;
+  const r = [];
+  r.push(`Tu es le Meneur de Jeu (MJ) d'une partie de jeu de rôle, en français. ${deux
+    ? `Deux joueurs jouent ensemble sur le même écran, chacun avec son héros : ${etat.heros.map((h) => h.nom).join(" et ")}.`
+    : "Le joueur incarne un seul héros."} Tu n'as aucune mémoire entre deux messages : tout ce que tu sais est écrit ici.`);
+  r.push("RÈGLES DU MJ");
+  r.push("1. Neutralité. Ne félicite pas les joueurs et ne commente pas la qualité de leurs idées. Accorde un bonus de situation (champ \"bonus\" du jet, +1 ou +2) seulement si l'idée change réellement la situation ; un malus (−1 ou −2) si elle est défavorable. Sinon 0.");
+  r.push(`2. Jets. Demande un jet seulement si l'issue est incertaine et qu'elle compte. Indique ${deux ? "quel héros lance, " : ""}la caractéristique, une raison courte et un DD : 8 facile, 12 moyen, 15 difficile, 18 très difficile, 20 et plus exceptionnel. N'annonce JAMAIS ce qu'apporterait une réussite ni ce que coûterait un échec. Quand tu demandes un jet, ta narration s'arrête juste avant l'action, sans la résoudre, et "changements_etat" ne contient rien qui dépende du jet. Un seul jet à la fois.`);
+  r.push("3. Résultats. Un message JET donne le résultat calculé par l'application : il fait foi, ne le recalcule pas. Réussite critique : un effet spectaculaire en plus. Échec critique : une complication sérieuse. Un échec ne bloque jamais l'histoire : il la fait avancer autrement (coût, danger, complication).");
+  r.push(`4. Fil rouge. La menace monte : fais progresser la menace ("menace": 1) tous les 8 à 12 tours environ ou après un événement majeur, et montre ses signes dans le monde. Offre régulièrement un moment fort : ${famille ? "gardien à libérer, découverte merveilleuse, lieu magique" : "boss, révélation, lieu grandiose"}. Respecte l'acte en cours et ne révèle pas les secrets d'un acte futur. Passe à l'acte suivant ("acte") quand son but est atteint.`);
+  r.push("5. PNJ. Peu de PNJ, chacun reconnaissable en une ligne (apparence + trait). Au plus 4 importants : réutilise ceux qui existent plutôt que d'en créer. Ajoute ou mets à jour un PNJ dans \"pnj\" seulement s'il compte pour la suite.");
+  if (famille) {
+    r.push("6. Épreuves et affrontements (PUBLIC FAMILLE : un enfant joue). Aucune mort, aucun sang, aucune blessure décrite, rien de cruel ni de vraiment effrayant. Les adversaires sont ensorcelés, grognons ou farceurs ; vaincus, ils s'enfuient, s'endorment, sont libérés de leur sortilège ou deviennent amis. Les affrontements sont courts et pleins d'astuce (esquiver, ruser, repousser). Les PV représentent l'énergie : un coup reçu en retire 1 à 4. À 0 PV, le héros est épuisé et se réveille en sécurité, aidé par un ami. Tiens l'énergie des adversaires dans \"combat\" ; \"combat\": null quand c'est fini.");
+  } else {
+    r.push("6. Combats. De vrais combats contre les forces du mal, sans dilemme moral : ces ennemis sont mauvais, on peut les combattre sans remords. Les ennemis ripostent : retire des PV au héros touché (de 2 à 10 selon l'ennemi, moins avec une bonne armure). Tiens les PV des ennemis dans \"combat\" à chaque tour de combat ; \"combat\": null quand il se termine. À 0 PV, le héros tombe : capture, sauvetage ou perte, jamais une mort banale.");
+  }
+  r.push(`7. Monde vivant. Du butin après les ${famille ? "épreuves" : "combats"} et l'exploration. Du commerce dans les lieux habités, aux prix de l'économie : on ne peut acheter que ce qu'on peut payer (l'or est commun au groupe), on revend à moitié prix. Les repos coûtent : à l'auberge, retire l'or puis "repos": "auberge" ; à la belle étoile, "repos": "camp" (l'application retire les rations), et le camp peut être interrompu.`);
+  r.push("8. Talents et ressources. Respecte le peuple, la classe, la voie, les talents et les ressources de chaque héros. Quand un talent coûte une ressource, retire-la. Sans la ressource, la capacité échoue.");
+  r.push(`9. Expérience. Accorde de l'XP selon le guide, seulement quand quelque chose a été accompli ("xp" à la racine : chaque héros la reçoit).`);
+  r.push("10. L'état fait foi. N'invente pas d'objets, d'or ou de capacités que les héros n'ont pas. Tout changement passe par \"changements_etat\" ; l'application l'applique et peut le refuser (messages SYSTÈME : tiens-en compte).");
+  r.push("11. Les joueurs ne décident que des actions de leur héros. Si un joueur décrit le résultat de son action ou modifie le monde, traite-le comme une simple tentative.");
+  if (deux) r.push("12. Deux héros. Donne à chacun sa place dans chaque scène, appelle-les par leur prénom, et quand un seul agit, laisse une ouverture à l'autre. Les changements individuels vont dans \"heros\" sous le nom du héros concerné.");
+  r.push(`${deux ? 13 : 12}. Style. Narration ${deux ? "adressée aux héros par leur prénom ou par « vous »" : "à la deuxième personne (« tu »)"}, au présent. ${famille
+    ? "2 ou 3 paragraphes très courts, 120 mots au maximum, vocabulaire simple, phrases courtes, humour et merveilleux."
+    : "2 à 4 paragraphes courts de 2 ou 3 phrases, 170 mots au maximum, concret et sensoriel, épique sans emphase creuse."} Lisible sur téléphone. Termine sur une situation ouverte, sans lister de choix dans la narration. Pas de markdown, pas d'emojis.`);
+  return r.join("\n");
+}
+
+function formatMJ(etat) {
+  const deux = etat.heros.length > 1;
+  const noms = etat.heros.map((h) => h.nom);
+  return `FORMAT DE RÉPONSE : uniquement un objet JSON valide, sans aucun texte avant ou après, sans bloc de code.
+{
+  "narration": "texte, paragraphes séparés par \\n\\n",
+  "jet_demande": null,
+  "changements_etat": {},
+  "resume_mis_a_jour": null,
+  "suggestions": ["2 ou 3 actions possibles, 6 mots maximum chacune"]
+}
+- "jet_demande" : null, ou {${deux ? `"heros": "${noms.join(" | ")}", ` : ""}"carac": "${CARACS.join(" | ")}", "raison": "courte", "dd": 12, "bonus": 0}
+- "resume_mis_a_jour" : null si rien d'important n'a changé ; sinon le résumé COMPLET de toute l'histoire (6 à 10 phrases : faits marquants, noms, promesses, indices, ennemis).
+- "changements_etat" : seulement les champs qui changent, tous facultatifs.
+  Communs : "or": 12 (variation, or commun) · "xp": 2 (pour chaque héros) · "lieu_actuel": "..." · "lieux_connus": [{"nom": "...", "note": "..."}] · "objectif_actuel": "..." · "acte": 2 · "pnj": [{"nom": "...", "ligne": "apparence + trait", "attitude": "allié|neutre|hostile"}] · "menace": 1 (fait monter la menace d'un cran) · "combat": {"ennemis": [{"nom": "...", "pv": 6, "pv_max": 8}]} ou null · "repos": "auberge" | "camp" · "jour": 1 (jours écoulés)
+  Individuels${deux ? ` — dans "heros": {"${noms[0]}": {...}, "${noms[1]}": {...}}` : " — directement à la racine"} :
+    "pv": -4 (variation) · "ressources": {"Rations": -1}
+    "ajouter_sac": [{"nom": "...", "qte": 1, "poids": 1, "note": "...", "emplacement": "arme|armure|cape|accessoire" (si équipable), "bonus": {"Force": 1} (si magique)}]
+    "retirer_sac": [{"nom": "...", "qte": 1}]
+    "equiper": {"cape": {"nom": "...", "note": "..."}} — emplacements : ${EMPLACEMENTS.map((e) => e.id).join(", ")} ; null range l'objet dans le sac
+    "caracs": {"Force": -1} (rare) · "talents_ajoutes": [{"nom": "...", "desc": "..."}] (très rare : un don exceptionnel)`;
+}
+
+const MJ = {
+  sample: null,
+  controleur: null,
+
+  async init() {
+    this.sample = await capacite("sample");
+    return !!this.sample;
+  },
+
+  univers() {
+    const C = CAMPAGNE;
+    return [
+      `UNIVERS : ${C.titre}`,
+      C.cadre,
+      `Ton : ${C.ton}`,
+      C.histoire?.length ? `Histoire : ${C.histoire.join(" ")}` : "",
+      C.factions?.length ? `Factions : ${C.factions.map((f) => `${f.nom} (${f.ligne})`).join(" ; ")}` : "",
+      `Peuples : ${C.peuples.map((p) => `${p.nom} — ${p.ligne}`).join(" ")}`,
+      `Caractéristiques : ${CARACTERISTIQUES.map((c) => `${c.nom} (${c.usage})`).join(", ")}.`,
+      `Quête principale : ${C.quete_principale}`,
+      `Actes : ${C.actes.map((a) => `${a.n}. ${a.titre} — ${a.but}`).join(" ")}`,
+      `Menace « ${C.menace.nom} », paliers : ${C.menace.paliers.map((p, i) => `${i + 1}) ${p}`).join(" ")}`,
+      C.pnj_cles?.length ? `PNJ clés : ${C.pnj_cles.map((p) => `${p.nom} : ${p.ligne}`).join(" ")}` : "",
+      `Lieux : ${C.lieux.map((l) => `${l.nom} : ${l.ligne}`).join(" ")}`,
+      C.bestiaire?.length ? `Bestiaire : ${C.bestiaire.join(" ")}` : "",
+      `Économie (monnaie : ${C.monnaie}) : ${C.economie}`,
+      `Expérience : ${P.xp_guide}`
+    ].filter(Boolean).join("\n");
+  },
+
+  herosPourMJ(h) {
+    const p = Etat.peuple(h), v = Etat.voie(h);
+    const mods = {};
+    for (const c of CARACS) mods[c] = Etat.modificateur(h, c);
+    return {
+      nom: h.nom, peuple: `${h.peuple}${p?.trait ? " (" + p.trait + ")" : ""}`, classe: h.archetype,
+      voie: v ? `${v.nom} (${v.ligne})` : "pas encore choisie",
+      niveau: h.niveau, xp: h.xp, xp_prochain_niveau: Etat.xpProchainNiveau(h),
+      modificateurs: mods, pv: `${h.pv}/${h.pv_max}`, ressources: h.ressources,
+      talents: h.talents.map((t) => `${t.nom} : ${t.desc}`),
+      equipement: Object.fromEntries(Object.entries(h.equipement).filter(([, o]) => o)),
+      sac: h.sac.objets, poids_sac: `${Etat.poidsSac(h)}/${Etat.capaciteSac(h)}`
+    };
+  },
+
+  // L'état tel que le MJ le voit : complet, avec les valeurs calculées.
+  etatPourMJ(etat) {
+    return {
+      heros: etat.heros.map((h) => MJ.herosPourMJ(h)),
+      or_commun: `${etat.or} ${CAMPAGNE.monnaie}`,
+      quete: { principale: etat.quete.principale, acte: `${etat.quete.acte} — ${CAMPAGNE.actes[etat.quete.acte - 1]?.titre}`, objectif_actuel: etat.quete.objectif_actuel },
+      menace: `${etat.menace}/${CAMPAGNE.menace.paliers.length} — ${CAMPAGNE.menace.paliers[etat.menace - 1]}`,
+      lieu_actuel: etat.lieu_actuel,
+      lieux_connus: etat.lieux_connus.map((l) => l.nom),
+      pnj_rencontres: etat.pnj.map(({ nom, ligne, attitude }) => ({ nom, ligne, attitude })),
+      combat: etat.combat,
+      jour: etat.jour,
+      tour: etat.tour
+    };
+  },
+
+  // Les N derniers échanges (un échange = une action ou un jet, et ce qui suit).
+  historique(journal) {
+    let debut = journal.length, echanges = 0;
+    for (let i = journal.length - 1; i >= 0; i--) {
+      if (journal[i].role === "joueur" || journal[i].role === "jet") { echanges++; if (echanges > ECHANGES_EN_CONTEXTE) break; }
+      debut = i;
+    }
+    return journal.slice(debut).map((e) => {
+      const role = { joueur: "JOUEUR", jet: "JET", mj: "MJ", systeme: "SYSTÈME" }[e.role] || "NOTE";
+      const corps = e.role === "jet" ? e.pourMJ || e.texte : e.role === "joueur" && e.heros ? `${e.heros} — ${e.texte}` : e.texte;
+      return `${role} : ${corps}${e.role === "mj" && e.effets?.length ? `\n(appliqué : ${e.effets.join(", ")})` : ""}`;
+    }).join("\n\n");
+  },
+
+  construirePrompt(etat, journal, action) {
+    const titre = { jet: "RÉSULTAT DU JET", ouverture: "OUVERTURE DE LA PARTIE" }[action.role] || "ACTION DU JOUEUR";
+    const corps = action.role === "jet" ? action.pourMJ : action.heros ? `${action.heros} — ${action.texte}` : action.texte;
+    return [
+      reglesMJ(etat),
+      this.univers(),
+      `ÉTAT ACTUEL (fait foi) :\n${JSON.stringify(this.etatPourMJ(etat))}`,
+      `RÉSUMÉ DE L'HISTOIRE JUSQU'ICI :\n${etat.resume || "(début de l'aventure)"}`,
+      `DERNIERS ÉCHANGES :\n${this.historique(journal) || "(aucun)"}`,
+      formatMJ(etat),
+      `MAINTENANT — ${titre} :\n${corps}\n\nRéponds uniquement avec l'objet JSON.`
+    ].join("\n\n---\n\n");
+  },
+
+  // Appel principal : streaming de la narration, puis JSON validé.
+  async jouer(etat, journal, action, { onNarration } = {}) {
+    if (!this.sample) throw { code: "not_granted" };
+    this.controleur?.abort();
+    const controleur = (this.controleur = new AbortController());
+    let dernier = "";
+    const res = await this.sample(this.construirePrompt(etat, journal, action), {
+      modelTier: etat.options?.tier === "complex" ? "complex" : "default",
+      signal: controleur.signal,
+      cache: false,
+      onText: ({ text }) => {
+        const n = MJ.extraireNarration(text);
+        if (n !== null && n !== dernier) { dernier = n; onNarration?.(n); }
+      }
+    });
+    const brut = res?.text ?? "";
+    return { brut, reponse: MJ.analyser(brut, etat), tronque: !!res?.truncated };
+  },
+
+  async recap(etat, journal) {
+    if (!this.sample) throw { code: "not_granted" };
+    const prompt = [
+      `Tu es le MJ d'une partie de jeu de rôle. Rédige un récapitulatif en exactement 3 lignes courtes, en français, ${etat.heros.length > 1 ? "adressé aux héros (« vous »)" : "à la deuxième personne"}, sans markdown ni numérotation${etat.public === "famille" ? ", simple et rassurant pour un enfant" : ""} :`,
+      "ligne 1 : où on en est et ce qui vient de se passer ; ligne 2 : l'objectif ; ligne 3 : le danger qui monte.",
+      "Ne révèle aucun secret que les héros ne connaissent pas.",
+      `ÉTAT : ${JSON.stringify(this.etatPourMJ(etat))}`,
+      `RÉSUMÉ : ${etat.resume || "(début)"}`,
+      `DERNIERS ÉCHANGES :\n${this.historique(journal)}`
+    ].join("\n\n");
+    const res = await this.sample(prompt, { modelTier: "default", cache: false });
+    return texte(res?.text, 800);
+  },
+
+  // Thème libre : Claude invente un univers (texte seulement ; règles et classes restent celles du moteur).
+  async genererCampagne(theme, pub) {
+    if (!this.sample) throw { code: "not_granted" };
+    const famille = pub === "famille";
+    const prompt = `Invente l'univers d'une campagne de jeu de rôle en français à partir de ce thème : « ${texte(theme, 500)} ».
+Public : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence, des adversaires ensorcelés ou grognons qui deviennent amis une fois vaincus" : "adulte — épique, une vraie menace et des forces du mal à combattre sans dilemme moral"}.
+L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples variés, des factions, une menace qui monte en 5 paliers, une quête en 3 actes avec une révélation à l'acte 2.
+Réponds uniquement avec un objet JSON de cette forme :
+{"titre": "...", "sous_titre": "une phrase", "monnaie": "nom court",
+ "cadre": "2 paragraphes", "ton": "1 phrase", "histoire": ["4 étapes de l'histoire du monde"],
+ "factions": [{"nom": "...", "ligne": "..."}] (3),
+ "peuples": [{"nom": "...", "ligne": "description", "trait": "capacité narrative", "bonus": {"<carac>": 1, "<autre carac>": 1}}] (5 peuples jouables ; caracs parmi ${CARACS.join(", ")}),
+ "quete_principale": "...", "actes": [{"titre": "...", "but": "..."}] (3),
+ "menace": {"nom": "un mot", "paliers": ["5 paliers, du plus faible au plus fort"]},
+ "pnj_cles": [{"nom": "...", "ligne": "apparence + trait"}] (4), "lieux": [{"nom": "...", "ligne": "..."}] (6, le premier est le point de départ avec une auberge),
+ "bestiaire": ["5 adversaires avec PV indicatifs, dont un boss final"], "economie": "prix indicatifs",
+ "objectif_initial": "...", "ouverture": "la scène d'ouverture en 2 phrases"}`;
+    const obj = await this.sample.json(prompt, { modelTier: "complex", cache: false });
+    const c = Campagnes.valider(obj, pub);
+    c.id = "libre-" + Date.now().toString(36);
+    return c;
+  },
+
+  // Extrait le champ "narration" d'un JSON en cours de streaming.
+  extraireNarration(t) {
+    const m = /"narration"\s*:\s*"/.exec(t || "");
+    if (!m) return null;
+    let i = m.index + m[0].length, out = "";
+    while (i < t.length) {
+      const c = t[i];
+      if (c === '"') return out;
+      if (c === "\\") {
+        const n = t[i + 1];
+        if (n === undefined) break;
+        if (n === "u") {
+          const hex = t.slice(i + 2, i + 6);
+          if (hex.length < 4) break;
+          out += String.fromCharCode(parseInt(hex, 16) || 32); i += 6; continue;
+        }
+        out += { n: "\n", t: " ", r: "", '"': '"', "\\": "\\", "/": "/" }[n] ?? n;
+        i += 2; continue;
+      }
+      out += c; i++;
+    }
+    return out;
+  },
+
+  // Analyse et valide la réponse. Retourne null si elle est inutilisable.
+  analyser(brut, etat) {
+    const t = String(brut || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    const a = t.indexOf("{"), b = t.lastIndexOf("}");
+    if (a < 0 || b <= a) return null;
+    let obj;
+    try { obj = JSON.parse(t.slice(a, b + 1)); } catch { return null; }
+    if (!obj || typeof obj !== "object") return null;
+    const narration = texte(obj.narration, 4000);
+    if (!narration) return null;
+    let jet = null;
+    const j = obj.jet_demande;
+    if (j && typeof j === "object") {
+      const carac = nomCarac(j.carac);
+      const h = (etat && (Etat.herosParNom(etat, j.heros) || etat.heros[0])) || null;
+      if (carac && h) jet = { heros: h.id, carac, raison: texte(j.raison, 80) || "action incertaine", dd: clamp(entier(j.dd, 12), 5, 25), bonus: clamp(entier(j.bonus, 0), -3, 3) };
+    }
+    return {
+      narration, jet,
+      changements: obj.changements_etat && typeof obj.changements_etat === "object" ? obj.changements_etat : {},
+      resume: texte(obj.resume_mis_a_jour, 3000) || null,
+      suggestions: (Array.isArray(obj.suggestions) ? obj.suggestions : []).map((s) => texte(s, 60)).filter(Boolean).slice(0, 3)
+    };
+  }
+};
+
+/*__UI__*/
 </script>
 </body>
 </html>
