@@ -1,0 +1,118 @@
+// Tests du moteur (sans dépendance) : node --test
+// Le moteur vit dans index.html : on extrait le dernier <script> et on
+// l'évalue sans le DOM, en arrêtant avant la partie interface.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { webcrypto } from "node:crypto";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const source = scripts.at(-1).split("8. INTERFACE")[0].replace(/\/\*\s*=+\s*$/, "");
+const M = new Function("window", "crypto",
+  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, CLASSES_GENERIQUES };`)({}, webcrypto);
+const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS } = M;
+
+const partie = (heros, campagne = VALOMBRE, pub = "epique") => Etat.creer({ campagne, public: pub, heros });
+
+test("création : caractéristiques = classe + peuple, or commun", () => {
+  const e = partie([{ nom: "Aldric", peuple: "Durhaïm", archetype: "Lame" }, { nom: "Léa", peuple: "Sylvaën", archetype: "Lumen" }]);
+  assert.equal(e.heros[0].caracs.Force, 3);          // Lame 2 + Durhaïm 1
+  assert.equal(e.heros[1].caracs.Esprit, 4);         // Lumen 3 + Sylvaën 1
+  assert.equal(e.or, 12 + 14);
+  assert.equal(e.heros[1].ressources_max.Lueur, 3);
+});
+
+test("l'or ne devient jamais négatif : l'achat est refusé", () => {
+  const e = partie([{ nom: "A", peuple: "Marchois", archetype: "Rôdeur" }]);
+  const r = Etat.appliquer(e, { or: -999 }, "h1");
+  assert.equal(r.etat.or, e.or);
+  assert.equal(r.refus.length, 1);
+});
+
+test("PV bornés entre 0 et le maximum", () => {
+  const e = partie([{ nom: "A", peuple: "Marchois", archetype: "Rôdeur" }]);
+  assert.equal(Etat.appliquer(e, { pv: -500 }, "h1").etat.heros[0].pv, 0);
+  assert.equal(Etat.appliquer(e, { pv: 500 }, "h1").etat.heros[0].pv, e.heros[0].pv_max);
+});
+
+test("le sac refuse ce qui dépasse sa capacité", () => {
+  const e = partie([{ nom: "A", peuple: "Korvide", archetype: "Lumen" }]);
+  const r = Etat.appliquer(e, { ajouter_sac: [{ nom: "Enclume", qte: 1, poids: 10 }, { nom: "Plume", poids: 0 }] }, "h1");
+  assert.ok(!r.etat.heros[0].sac.objets.some((o) => o.nom === "Enclume"));
+  assert.ok(r.etat.heros[0].sac.objets.some((o) => o.nom === "Plume"));
+  assert.match(r.refus[0], /Sac/);
+});
+
+test("deux héros : changements individuels par nom, XP de groupe pour chacun", () => {
+  const e = partie([{ nom: "Aldric", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
+  const r = Etat.appliquer(e, { xp: 2, heros: { "léa": { pv: -3 } } }, "h1");
+  assert.equal(r.etat.heros[1].pv, e.heros[1].pv - 3);
+  assert.equal(r.etat.heros[0].pv, e.heros[0].pv);
+  assert.deepEqual(r.etat.heros.map((h) => h.xp), [2, 2]);
+});
+
+test("progression : voie au niveau 3, talents débloqués, +1 carac aux niveaux pairs", () => {
+  let e = partie([{ nom: "A", peuple: "Cendrin", archetype: "Rôdeur" }]);
+  e = Etat.appliquer(e, { xp: 6 }, "h1").etat;
+  e = Etat.appliquer(e, { xp: 6 }, "h1").etat;
+  const h = e.heros[0];
+  assert.equal(h.niveau, 3);
+  assert.deepEqual(h.choix_en_attente.sort(), ["carac", "voie"]);
+  const v = Etat.choisirVoie(e, "h1", "Ombre");
+  assert.equal(v.etat.heros[0].voie, "Ombre");
+  assert.equal(v.etat.heros[0].talents[0].nom, "Attaque sournoise");
+  assert.equal(Etat.choisirVoie(v.etat, "h1", "Archer"), null);   // choix définitif
+});
+
+test("repos au camp : une ration par héros, sinon repos médiocre", () => {
+  let e = partie([{ nom: "A", peuple: "Marchois", archetype: "Lame" }]);
+  e = Etat.appliquer(e, { pv: -10, ressources: { Rations: -3 } }, "h1").etat;
+  const r = Etat.appliquer(e, { repos: "camp" }, "h1");
+  assert.equal(r.refus.length, 1);
+  assert.ok(r.etat.heros[0].pv < r.etat.heros[0].pv_max);
+});
+
+test("PNJ limités à 4 : le moins récent sort", () => {
+  let e = partie([{ nom: "A", peuple: "Marchois", archetype: "Lame" }]);
+  for (const nom of ["P1", "P2", "P3", "P4", "P5"]) { e = Etat.appliquer(e, { pnj: [{ nom, ligne: "x" }] }, "h1").etat; e.tour++; }
+  assert.equal(e.pnj.length, 4);
+  assert.ok(!e.pnj.some((p) => p.nom === "P1"));
+});
+
+test("dés : le 20 naturel réussit toujours, le 1 naturel échoue toujours", () => {
+  const h = partie([{ nom: "A", peuple: "Marchois", archetype: "Lame" }]).heros[0];
+  assert.equal(Des.resoudre(h, { carac: "Esprit", raison: "r", dd: 40 }, 20).issue, "critique");
+  assert.equal(Des.resoudre(h, { carac: "Force", raison: "r", dd: 2 }, 1).issue, "fumble");
+  assert.equal(Des.resoudre(h, { carac: "Force", raison: "r", dd: 12 }, 10).issue, "reussite"); // 10 + 2
+  for (let i = 0; i < 500; i++) { const d = Des.d20(); assert.ok(d >= 1 && d <= 20); }
+});
+
+test("réponse du MJ : JSON validé, carac normalisée, DD borné, texte libre rejeté", () => {
+  const e = partie([{ nom: "Aldric", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
+  const r = MJ.analyser('```json\n{"narration":"Tu avances.","jet_demande":{"heros":"Léa","carac":"agilite","raison":"sauter","dd":99}}\n```', e);
+  assert.deepEqual(r.jet, { heros: "h2", carac: "Agilité", raison: "sauter", dd: 25, bonus: 0 });
+  assert.equal(MJ.analyser("Le héros trouve 1000 pièces d'or !", e), null);
+});
+
+test("streaming : la narration est extraite d'un JSON incomplet", () => {
+  assert.equal(MJ.extraireNarration('{"narration": "Il pleut.\\n\\nUn \\"cri\\"'), 'Il pleut.\n\nUn "cri"');
+  assert.equal(MJ.extraireNarration("Thinking..."), null);
+});
+
+test("prompt : public famille et contexte limité aux 8 derniers échanges", () => {
+  const e = partie([{ nom: "Zoé", peuple: "Renardin", archetype: "Barde" }], COULEURS, "famille");
+  const journal = [];
+  for (let i = 1; i <= 12; i++) journal.push({ n: 2 * i, role: "joueur", texte: `action ${i}` }, { n: 2 * i + 1, role: "mj", texte: `réponse ${i}` });
+  const p = MJ.construirePrompt(e, journal, { role: "joueur", texte: "go" });
+  assert.match(p, /PUBLIC FAMILLE/);
+  assert.ok(!p.includes("action 4\n") && p.includes("action 5") && p.includes("action 12"));
+});
+
+test("univers généré : validé et complété", () => {
+  const c = Campagnes.valider({ titre: "X", peuples: [{ nom: "Sirène", bonus: { force: 1, esprit: 1 } }], lieux: [] }, "famille");
+  assert.equal(c.actes.length, 3);
+  assert.equal(c.menace.paliers.length, 5);
+  assert.deepEqual(c.peuples[0].bonus, { Force: 1, Esprit: 1 });
+  assert.equal(c.public, "famille");
+});
