@@ -92,12 +92,12 @@
   let calls = 0;
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const SCENES = [
-    "La cloche de la tour se tait d'un coup. Dans le silence, tu entends la cendre crisser sous des pas qui ne sont pas humains.\n\nAu bout de la ruelle, trois silhouettes avancent, raides, les yeux comme des braises mourantes. L'une d'elles traîne une lanterne éteinte.",
-    "L'auberge sent la cire et le pain chaud. La patronne, une femme massive au tablier taché de suie, essuie un gobelet sans te quitter des yeux.\n\n« Trois pièces la nuit, payées d'avance. Et si tu entends gratter à la porte, tu n'ouvres pas. »",
-    "Le sentier grimpe entre des arbres morts dont l'écorce luit faiblement, comme si la lumière du jour y restait prisonnière.\n\nPlus haut, une arche de pierre noire barre le chemin. Des runes y sont gravées, à moitié effacées par la cendre.",
-    "Le Cendreux s'effondre dans un nuage gris. Sous ses haillons, quelque chose brille : une bourse de cuir et une fiole au bouchon de cire rouge.\n\nAu loin, un cor répond au silence. Un autre groupe approche."
+    "Le pont de cordes tangue d'un coup : sous vos pieds, la peau du Titan vient de frissonner. Dans la brume, quelque chose grimpe le long des haubans.\n\nTrois silhouettes aux veines noires surgissent sur le tablier, les yeux vides, la bouche ouverte sur un râle.",
+    "L'auberge sent la résine et le pain chaud. La patronne, une femme massive aux bras couverts de tatouages de cordier, essuie un gobelet sans te quitter des yeux.\n\n« Trois pièces la nuit, payées d'avance. Et si tu entends gratter à la porte, tu n'ouvres pas. »",
+    "Le sentier grimpe entre des écailles grandes comme des maisons, tièdes sous la main, qui se soulèvent lentement au rythme du souffle du géant.\n\nPlus haut, une arche d'os blanchi barre le chemin. Des signes y sont gravés, à moitié rongés par une mousse noire.",
+    "Le Fiévreux s'effondre, ses veines noires pâlissent. Sous ses haillons, quelque chose brille : une bourse de cuir et une fiole de sève ambrée.\n\nAu loin, un cor répond au silence. Un autre groupe approche."
   ];
-  const SUGG = [["Examiner les runes", "Allumer une torche", "Reculer prudemment"], ["Payer la chambre", "Questionner la patronne", "Partir dans la nuit"], ["Fouiller les corps", "Se cacher", "Courir vers la tour"]];
+  const SUGG = [["Examiner les signes", "Toucher l'écaille", "Reculer prudemment"], ["Payer la chambre", "Questionner la patronne", "Partir dans la nuit"], ["Fouiller les corps", "Se cacher", "Courir vers la tour"]];
 
   function mockMJ(prompt) {
     const isJet = /RÉSULTAT DU JET/.test(prompt.split("MAINTENANT —").pop() || "");
@@ -119,15 +119,15 @@
       if (Math.random() < 0.5) { if (noms.length > 1) ch.heros = { [heros]: { pv: -3 } }; else ch.pv = -3; }
       if (Math.random() < 0.4) ch.or = 7;
       if (Math.random() < 0.3) {
-        const loot = [{ nom: "Fiole de braise", qte: 1, poids: 0, note: "éclaire 1 heure" }];
+        const loot = [{ nom: "Fiole de sève", qte: 1, poids: 0, note: "soigne un peu" }];
         if (noms.length > 1) ch.heros = { ...(ch.heros || {}), [heros]: { ...((ch.heros || {})[heros] || {}), ajouter_sac: loot } };
         else ch.ajouter_sac = loot;
       }
-      if (Math.random() < 0.35) ch.combat = Math.random() < 0.5 ? { ennemis: [{ nom: "Cendreux", pv: 4, pv_max: 8 }, { nom: "Cendreux", pv: 8, pv_max: 8 }] } : null;
+      if (Math.random() < 0.35) ch.combat = Math.random() < 0.5 ? { ennemis: [{ nom: "Fiévreux", pv: 4, pv_max: 8 }, { nom: "Fiévreux", pv: 8, pv_max: 8 }] } : null;
       if (Math.random() < 0.15) ch.menace = 1;
-      if (Math.random() < 0.2) ch.pnj = [{ nom: "Ysolde Ferrevive", ligne: "chevalière déchue, main gauche brûlée, ironique", attitude: "allié" }];
-      if (Math.random() < 0.2) ch.objectif_actuel = "Rejoindre la tour avant la nuit complète.";
-      out.resume_mis_a_jour = "(MJ fictif) L'aventure commence à Hautegrève sous la cendre. Des morts se relèvent ; les héros ont affronté leurs premiers Cendreux.";
+      if (Math.random() < 0.2) ch.pnj = [{ nom: "Mira Corde-Rouge", ligne: "capitaine brumelière au foulard écarlate, rire énorme", attitude: "allié" }];
+      if (Math.random() < 0.2) ch.objectif_actuel = "Rejoindre la Citadelle des Veilleurs.";
+      out.resume_mis_a_jour = "(MJ fictif) À Port-Échine, le Titan a frissonné ; les héros ont affronté leurs premiers Fiévreux.";
     }
     return out;
   }
@@ -152,7 +152,7 @@
     if (has("ratelimit") && calls === 2) throw err("rate_limited", "Trop de requêtes (mock)");
     const prompt = typeof input === "string" ? input : input.map((m) => m.content).join("\n");
     if (/exactement 3 lignes/.test(prompt)) {
-      const t = "Tu es à Hautegrève, sous une pluie de cendre, après avoir repoussé les premiers morts.\nTon objectif : rejoindre Aurelle et prévenir l'Église de l'Aube.\nL'Éclipse gagne du terrain : chaque nuit, plus de morts se relèvent.";
+      const t = "Tu es à Port-Échine, après avoir repoussé les premiers Fiévreux sur le pont des cordiers.\nTon objectif : rejoindre la Citadelle des Veilleurs.\nLa Fièvre gagne : le Titan frissonne de plus en plus souvent.";
       await stream(t, opts);
       return { text: t, truncated: false };
     }

@@ -19,7 +19,6 @@ Une application de **jeu de rôle narratif** où **Claude est le meneur de jeu**
 - **Plusieurs parties**, chacune avec son univers, son public et ses héros. On peut les reprendre ou les supprimer depuis l'accueil.
 - **Plusieurs façons de choisir l'univers** :
   - **Le Sommeil des Titans** : fantasy épique et vertigineuse. Les peuples vivent sur le dos de titans endormis, et une fièvre noire venue de l'Abîme est en train de les réveiller.
-  - **Les Cendres de Valombre** : dark fantasy épique. Le soleil s'éteint, cinq peuples se déchirent et un roi-sorcier se réveille.
   - **Le Pays des Couleurs Perdues** : conte pour jouer avec un enfant. Une sorcière vexée vole les couleurs de la vallée.
   - **Thème libre** : on décrit une idée (« des pirates dans le ciel ») et Claude génère un univers complet, avec son histoire, ses peuples, ses factions, une quête en trois actes et une menace en cinq paliers.
 - **Deux publics** :
@@ -142,7 +141,7 @@ Il n'y a **jamais de relance automatique**.
 
 Trois possibilités :
 - utiliser le **thème libre** directement dans l'app ;
-- ajouter un objet campagne dans `index.html`, sur le modèle de `TITANS`, `VALOMBRE` ou `COULEURS` ;
+- ajouter un objet campagne dans `index.html`, sur le modèle de `TITANS` ou `COULEURS` ;
 - placer cet objet dans `CAMPAGNES_INTEGREES`.
 
 Les champs utiles :
@@ -159,6 +158,14 @@ Les champs utiles :
   bestiaire: [...], economie, objectif_initial, ouverture
 }
 ```
+
+### Ne pas rejouer la même histoire
+
+La constante `DEJA_JOUE` liste les noms et les ressorts narratifs d'une campagne déjà jouée par le joueur (par exemple un artefact qui asservit son porteur, un roi corrompu puis racheté, ou un prêtre comploteur). Elle est transmise :
+- au MJ à chaque tour, avec la consigne de ne pas les réutiliser ;
+- au générateur de thème libre.
+
+Il suffit de compléter cette liste après chaque campagne. Valombre, le premier univers écrit, reste défini dans le code mais n'est plus proposé, car il recoupait trop cette campagne.
 
 ---
 

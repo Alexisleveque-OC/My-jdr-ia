@@ -16,7 +16,7 @@ const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREE
 const partie = (heros, campagne = VALOMBRE, pub = "epique") => Etat.creer({ campagne, public: pub, heros });
 
 test("création : caractéristiques = classe + peuple, or commun", () => {
-  const e = partie([{ nom: "Aldric", peuple: "Durhaïm", archetype: "Lame" }, { nom: "Léa", peuple: "Sylvaën", archetype: "Lumen" }]);
+  const e = partie([{ nom: "Tobin", peuple: "Durhaïm", archetype: "Lame" }, { nom: "Léa", peuple: "Sylvaën", archetype: "Lumen" }]);
   assert.equal(e.heros[0].caracs.Force, 3);          // Lame 2 + Durhaïm 1
   assert.equal(e.heros[1].caracs.Esprit, 4);         // Lumen 3 + Sylvaën 1
   assert.equal(e.or, 12 + 14);
@@ -45,7 +45,7 @@ test("le sac refuse ce qui dépasse sa capacité", () => {
 });
 
 test("deux héros : changements individuels par nom, XP de groupe pour chacun", () => {
-  const e = partie([{ nom: "Aldric", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
+  const e = partie([{ nom: "Tobin", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
   const r = Etat.appliquer(e, { xp: 2, heros: { "léa": { pv: -3 } } }, "h1");
   assert.equal(r.etat.heros[1].pv, e.heros[1].pv - 3);
   assert.equal(r.etat.heros[0].pv, e.heros[0].pv);
@@ -89,7 +89,7 @@ test("dés : le 20 naturel réussit toujours, le 1 naturel échoue toujours", ()
 });
 
 test("réponse du MJ : JSON validé, carac normalisée, DD borné, texte libre rejeté", () => {
-  const e = partie([{ nom: "Aldric", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
+  const e = partie([{ nom: "Tobin", peuple: "Marchois", archetype: "Lame" }, { nom: "Léa", peuple: "Korvide", archetype: "Rôdeur" }]);
   const r = MJ.analyser('```json\n{"narration":"Tu avances.","jet_demande":{"heros":"Léa","carac":"agilite","raison":"sauter","dd":99}}\n```', e);
   assert.deepEqual(r.jet, { heros: "h2", carac: "Agilité", raison: "sauter", dd: 25, bonus: 0 });
   assert.equal(MJ.analyser("Le héros trouve 1000 pièces d'or !", e), null);

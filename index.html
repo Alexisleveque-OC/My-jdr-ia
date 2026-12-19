@@ -590,6 +590,21 @@ const CLASSES_GENERIQUES = [
 ];
 
 
+// Ce que le joueur a déjà vécu dans de précédentes campagnes : le MJ et le
+// générateur d'univers évitent d'en réutiliser les noms et les ressorts.
+const DEJA_JOUE = {
+  noms: ["Iriumina", "Maren", "Velyra", "Ravenium", "Aelor", "Kaelen", "Aldric", "Pell", "Ysildra", "Sorel", "Varn",
+    "Thessa", "Brenner", "Lukas", "Hagen", "Konrad", "Volker", "Henrik", "Ulrich", "Albrecht", "Jakob", "Griet", "Ilvane",
+    "Ithra", "Nesh", "Mühlbach", "Brandburg", "Eichenbrunn", "Glutstein", "König", "Cendreux"],
+  ressorts: [
+    "artefact ou pierre qui asservit son porteur", "roi ou chef corrompu puis racheté et jugé",
+    "prêtre ou dirigeant respecté qui complote en secret", "spectres de cendre ou morts à libérer",
+    "feu et braises contre eau et lumière froide", "elfes noirs gentils sous terre, sensibles au soleil, matriarcat",
+    "romance entre deux peuples et barrière de la langue", "four ou brasier alimenté par des vies",
+    "forgeron contraint de forger l'arme du mal", "lettre jamais envoyée qui révèle un secret"
+  ]
+};
+
 /* =====================================================================
    1. CAMPAGNES — les univers, et seulement les univers.
    Une campagne décrit un monde : cadre, ton, peuples, quête, actes,
@@ -798,22 +813,22 @@ const TITANS = {
   monnaie: "écailles",
 
   cadre: `À Hadrân, il n'y a pas de sol. Sept Titans colossaux dorment depuis toujours dans une mer de brume sans fond, et tous les peuples vivent sur eux : des cités accrochées aux vertèbres, des forêts sur les épaules, des rivières nées de leur sueur, des ponts de corde tendus d'un géant à l'autre. Quand un Titan se retourne dans son sommeil, une fois par millénaire, des royaumes entiers changent de ciel.
-Il y a six siècles, le Titan Varn s'est réveillé. Tout ce qui vivait sur lui est tombé dans la Brume-Mère ; ses os forment aujourd'hui les Récifs d'Os. Depuis, l'Ordre des Veilleurs chante chaque nuit les Chants de Sommeil pour bercer les six qui restent.
+Il y a six siècles, le Titan Orun s'est réveillé. Tout ce qui vivait sur lui est tombé dans la Brume-Mère ; ses os forment aujourd'hui les Récifs d'Os. Depuis, l'Ordre des Veilleurs chante chaque nuit les Chants de Sommeil pour bercer les six qui restent.
 Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la Fièvre : une infection qui remonte de l'Abîme, sous la brume, et qui donne corps aux cauchemars des géants. Les Titans s'agitent. S'ils s'éveillent, le monde tombe.`,
 
   ton: "Fantasy épique et vertigineuse : l'immensité, les ponts au-dessus du vide, l'émerveillement devant les géants, et une corruption noire qui monte. Des alliés hauts en couleur et des ennemis franchement mauvais.",
 
   histoire: [
     "Le Premier Sommeil : les peuples naissent sur la peau des Titans et apprennent à vivre avec leurs souffles et leurs frissons.",
-    "La Chute de Varn (il y a 600 ans) : un Titan s'éveille ; ses cités tombent dans la Brume-Mère. Ses os deviennent les Récifs d'Os.",
+    "La Chute d'Orun (il y a 600 ans) : un Titan s'éveille en hurlant ; ses cités tombent dans la Brume-Mère. Ses os deviennent les Récifs d'Os. Personne n'a jamais su pourquoi il s'est réveillé.",
     "Le Pacte des Berceuses : l'Ordre des Veilleurs est fondé pour chanter le Grand Chant de Sommeil. Le Chant complet a été brisé en fragments, dispersés pour qu'aucun traître ne le possède seul.",
     "Aujourd'hui : la Fièvre noircit les Titans et des cauchemars prennent corps. Un culte, les Éveilleurs, prêche qu'un Titan éveillé « libérera » le monde."
   ],
 
   factions: [
-    { nom: "L'Ordre des Veilleurs", ligne: "chevaliers-chanteurs qui gardent le sommeil des Titans depuis la Citadelle, nichée dans l'oreille d'Aldaroth ; nobles mais secrets." },
+    { nom: "L'Ordre des Veilleurs", ligne: "chevaliers-chanteurs qui gardent le sommeil des Titans depuis la Citadelle, nichée dans l'oreille d'Aldaroth ; menés par la Grande Veilleuse Isaura, vieille femme à la voix d'airain, épuisée de chanter pour un ordre qui n'a plus assez de voix." },
     { nom: "La Compagnie des Cordes", ligne: "guilde marchande qui tend et taxe les ponts entre les Titans ; avide, mais elle tient le monde ensemble." },
-    { nom: "Les Éveilleurs", ligne: "culte au service de l'Abîme ; ses fidèles s'ouvrent les veines à la Fièvre et sabotent les Chants." }
+    { nom: "Les Éveilleurs", ligne: "culte fanatique mené par le Prophète Sans-Visage ; ses fidèles s'ouvrent les veines à la Fièvre, sabotent les Chants et nourrissent la chose qui ronge les Titans." }
   ],
 
   peuples: [
@@ -834,15 +849,15 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
       trait: "Perçoit les rêves et les cauchemars, devine les mensonges. Mal accueilli par les superstitieux." }
   ],
 
-  quete_principale: "Remonter à la source de la Fièvre, retrouver les fragments du Grand Chant de Sommeil et sceller l'Abîme avant que les Titans ne s'éveillent.",
+  quete_principale: "Remonter à la source de la Fièvre, retrouver les fragments du Grand Chant de Sommeil et détruire ce qui ronge les Titans avant qu'ils ne s'éveillent.",
 
   actes: [
     { n: 1, titre: "Les Veines noires",
       but: "Survivre au premier frisson du Titan à Port-Échine, comprendre ce qu'est la Fièvre, démasquer une cellule d'Éveilleurs et rejoindre la Citadelle des Veilleurs." },
     { n: 2, titre: "Les Chants perdus",
-      but: "Voyager de Titan en Titan pour retrouver les fragments du Grand Chant : sur Sylvanthe le Titan-forêt, dans les mines de Kraag, chez les Brumeliers et dans un monastère suspendu. Révélations : la Grande Veilleuse Isaura dirige en secret les Éveilleurs, et la Fièvre naît du cœur mort de Varn, que l'Abîme habite." },
-    { n: 3, titre: "Le Cœur de Varn",
-      but: "Descendre dans la Brume-Mère jusqu'aux Récifs d'Os, entrer dans le cœur fossile de Varn, chanter le Grand Chant et vaincre Celui-qui-Ronge avant le Grand Réveil." }
+      but: "Voyager de Titan en Titan pour retrouver les fragments du Grand Chant : sur Sylvanthe le Titan-forêt, dans les mines de Kraag, chez les Brumeliers et dans un monastère suspendu. Révélation (aux Récifs d'Os) : Orun ne s'est pas réveillé seul. Un parasite colossal, Celui-qui-Ronge, lui a dévoré le cœur jusqu'à le rendre fou. Il a survécu à la chute et niche aujourd'hui dans le cœur d'Aldaroth, le Titan qui porte Port-Échine : la Fièvre vient de là, et les Éveilleurs le nourrissent." },
+    { n: 3, titre: "Le Cœur d'Aldaroth",
+      but: "Entrer dans le corps vivant d'Aldaroth (veines, poumons, cathédrale de côtes) pendant que les Veilleurs chantent le Grand Chant pour le garder endormi, vaincre le Prophète Sans-Visage, puis détruire Celui-qui-Ronge dans le cœur du Titan avant le Grand Réveil." }
   ],
 
   menace: {
@@ -860,7 +875,7 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
     { nom: "Mira Corde-Rouge", ligne: "Capitaine brumelière d'un glisseur de brume, foulard écarlate, rire énorme, endettée auprès de la moitié du monde." },
     { nom: "Frère Odo", ligne: "Vieux Veilleur aveugle qui fredonne sans arrêt ; doux, têtu, il connaît plus de fragments du Chant qu'il ne l'avoue." },
     { nom: "Gorrek Taille-Os", ligne: "Forgeron ossarien taciturne, couvert de tatouages ; forge des armes en écaille de Titan et ne parle qu'en phrases de trois mots." },
-    { nom: "Grande Veilleuse Isaura", ligne: "Cheffe de l'Ordre des Veilleurs, sereine et lumineuse. En secret : la Première des Éveilleurs (à révéler seulement à l'acte 2)." }
+    { nom: "Le Prophète Sans-Visage", ligne: "Chef des Éveilleurs, masque lisse de nacre, voix à plusieurs échos ; sous le masque, un corps entièrement pris par la Fièvre (à révéler à l'acte 2). Ennemi franc." }
   ],
 
   lieux: [
@@ -870,7 +885,8 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
     { nom: "Les Mines de Kraag", ligne: "Titan de pierre aux écailles grandes comme des maisons ; galeries ossariennes, forges brûlantes." },
     { nom: "La Brume-Mère", ligne: "Mer de brume entre les Titans, parcourue par les glisseurs ; des choses y nagent." },
     { nom: "Le Monastère du Murmure", ligne: "Monastère suspendu par des chaînes sous le menton d'un Titan, où l'on garde des fragments du Chant." },
-    { nom: "Les Récifs d'Os et le Cœur de Varn", ligne: "Squelette du Titan tombé, au fond de la brume ; son cœur fossile, rongé de Fièvre, est le lieu final." }
+    { nom: "Les Récifs d'Os", ligne: "Squelette du Titan Orun, au fond de la brume ; une cage thoracique grande comme une ville, où l'on découvre ce qui l'a tué." },
+    { nom: "Le Cœur d'Aldaroth", ligne: "L'intérieur du Titan vivant : veines-tunnels, poumons-cavernes, et le cœur où niche Celui-qui-Ronge. Lieu final." }
   ],
 
   bestiaire: [
@@ -878,8 +894,8 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
     "Cauchemars ailés : créatures de fumée nées des mauvais rêves des Titans, craignent le chant (PV 8).",
     "Tiques-titans : parasites géants à carapace, attirés par la Fièvre (PV 12–14).",
     "Éveilleurs : cultistes armés de lames d'os et de magie de fièvre (PV 8–12).",
-    "Boss jalons : la Mère-Tique (acte 1), le Cauchemar de Kraag (acte 2), Isaura démasquée (fin d'acte 2).",
-    "Celui-qui-Ronge : l'Abîme incarné dans le cœur de Varn, boss final (PV 60, plusieurs phases)."
+    "Boss jalons : la Mère-Tique (acte 1), le Cauchemar de Kraag (acte 2), le Prophète Sans-Visage (début d'acte 3).",
+    "Celui-qui-Ronge : parasite colossal niché dans le cœur d'Aldaroth, boss final (PV 60, plusieurs phases)."
   ],
 
   economie: "Monnaie : écailles. Nuit à l'auberge 3, repas 1, ration 1, potion de soin (sève de Sylvanthe) 15, corde de 20 m 2, arme courante 10–25, arme en écaille de Titan 60, armure 30–80, passage en glisseur entre deux Titans 10. La Compagnie des Cordes rachète le butin à moitié prix.",
@@ -986,7 +1002,9 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
   ouverture: "Le matin de la Grande Fête des Couleurs, à Bellevoie. En ouvrant la fenêtre, une tache grise s'étale sur le pré, et le coq a oublié comment chanter."
 };
 
-const CAMPAGNES_INTEGREES = [TITANS, VALOMBRE, COULEURS];
+// Valombre reste défini (parties existantes, classes thématiques) mais n'est plus
+// proposé : il recoupait trop une campagne déjà jouée (voir DEJA_JOUE).
+const CAMPAGNES_INTEGREES = [TITANS, COULEURS];
 
 // La campagne de la partie en cours (intégrée ou générée par le thème libre).
 let CAMPAGNE = VALOMBRE;
@@ -1672,6 +1690,7 @@ function reglesMJ(etat) {
   r.push(`9. Expérience. Accorde de l'XP selon le guide, seulement quand quelque chose a été accompli ("xp" à la racine : chaque héros la reçoit).`);
   r.push("10. L'état fait foi. N'invente pas d'objets, d'or ou de capacités que les héros n'ont pas. Tout changement passe par \"changements_etat\" ; l'application l'applique et peut le refuser (messages SYSTÈME : tiens-en compte).");
   r.push("11. Les joueurs ne décident que des actions de leur héros. Si un joueur décrit le résultat de son action ou modifie le monde, traite-le comme une simple tentative.");
+  if (CAMPAGNE.id !== VALOMBRE.id) r.push(`Déjà joué. Le joueur a déjà vécu une campagne avec ces noms : ${DEJA_JOUE.noms.join(", ")}. N'en réutilise aucun pour un nouveau personnage, lieu ou objet. Évite aussi ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}. Surprends-le avec autre chose.`);
   if (deux) r.push("12. Deux héros. Donne à chacun sa place dans chaque scène, appelle-les par leur prénom, et quand un seul agit, laisse une ouverture à l'autre. Les changements individuels vont dans \"heros\" sous le nom du héros concerné.");
   r.push(`${deux ? 13 : 12}. Style. Narration ${deux ? "adressée aux héros par leur prénom ou par « vous »" : "à la deuxième personne (« tu »)"}, au présent. ${famille
     ? "2 ou 3 paragraphes très courts, 120 mots au maximum, vocabulaire simple, phrases courtes, humour et merveilleux."
@@ -1832,6 +1851,7 @@ const MJ = {
     const famille = pub === "famille";
     const prompt = `Invente l'univers d'une campagne de jeu de rôle en français à partir de ce thème : « ${texte(theme, 500)} ».
 Public : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence, des adversaires ensorcelés ou grognons qui deviennent amis une fois vaincus" : "adulte — épique, une vraie menace et des forces du mal à combattre sans dilemme moral"}.
+N'utilise aucun de ces noms déjà joués : ${DEJA_JOUE.noms.join(", ")}. Évite ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}.
 L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples variés, des factions, une menace qui monte en 5 paliers, une quête en 3 actes avec une révélation à l'acte 2.
 Réponds uniquement avec un objet JSON de cette forme :
 {"titre": "...", "sous_titre": "une phrase", "monnaie": "nom court",
