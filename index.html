@@ -828,7 +828,7 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
   factions: [
     { nom: "L'Ordre des Veilleurs", ligne: "chevaliers-chanteurs qui gardent le sommeil des Titans depuis la Citadelle, nichée dans l'oreille d'Aldaroth ; menés par la Grande Veilleuse Isaura, vieille femme à la voix d'airain, épuisée de chanter pour un ordre qui n'a plus assez de voix." },
     { nom: "La Compagnie des Cordes", ligne: "guilde marchande qui tend et taxe les ponts entre les Titans ; avide, mais elle tient le monde ensemble." },
-    { nom: "Les Éveilleurs", ligne: "culte fanatique mené par le Prophète Sans-Visage ; ses fidèles s'ouvrent les veines à la Fièvre, sabotent les Chants et nourrissent la chose qui ronge les Titans." }
+    { nom: "Les Éveilleurs", ligne: "culte fanatique qui prêche que le Grand Réveil libérera le monde ; ses fidèles s'ouvrent les veines à la Fièvre et sabotent les Chants." }
   ],
 
   peuples: [
@@ -849,15 +849,15 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
       trait: "Perçoit les rêves et les cauchemars, devine les mensonges. Mal accueilli par les superstitieux." }
   ],
 
-  quete_principale: "Remonter à la source de la Fièvre, retrouver les fragments du Grand Chant de Sommeil et détruire ce qui ronge les Titans avant qu'ils ne s'éveillent.",
+  quete_principale: "Remonter à la source de la Fièvre, retrouver les fragments du Grand Chant de Sommeil et arrêter la Fièvre avant que les Titans ne s'éveillent.",
 
-  actes: [
-    { n: 1, titre: "Les Veines noires",
-      but: "Survivre au premier frisson du Titan à Port-Échine, comprendre ce qu'est la Fièvre, démasquer une cellule d'Éveilleurs et rejoindre la Citadelle des Veilleurs." },
-    { n: 2, titre: "Les Chants perdus",
-      but: "Voyager de Titan en Titan pour retrouver les fragments du Grand Chant : sur Sylvanthe le Titan-forêt, dans les mines de Kraag, chez les Brumeliers et dans un monastère suspendu. Révélation (aux Récifs d'Os) : Orun ne s'est pas réveillé seul. Un parasite colossal, Celui-qui-Ronge, lui a dévoré le cœur jusqu'à le rendre fou. Il a survécu à la chute et niche aujourd'hui dans le cœur d'Aldaroth, le Titan qui porte Port-Échine : la Fièvre vient de là, et les Éveilleurs le nourrissent." },
-    { n: 3, titre: "Le Cœur d'Aldaroth",
-      but: "Entrer dans le corps vivant d'Aldaroth (veines, poumons, cathédrale de côtes) pendant que les Veilleurs chantent le Grand Chant pour le garder endormi, vaincre le Prophète Sans-Visage, puis détruire Celui-qui-Ronge dans le cœur du Titan avant le Grand Réveil." }
+  // Idées déjà dévoilées au joueur : les secrets générés ne doivent pas les reprendre.
+  idees_eventees: [
+    "un parasite ou une créature géante niché dans le cœur d'un Titan",
+    "une créature qui a rongé le cœur du Titan Orun et l'a fait se réveiller",
+    "un prophète masqué dont le corps est entièrement pris par la Fièvre",
+    "la cheffe des Veilleurs qui dirige les Éveilleurs en secret",
+    "une expédition finale à l'intérieur du corps d'Aldaroth"
   ],
 
   menace: {
@@ -874,8 +874,7 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
   pnj_cles: [
     { nom: "Mira Corde-Rouge", ligne: "Capitaine brumelière d'un glisseur de brume, foulard écarlate, rire énorme, endettée auprès de la moitié du monde." },
     { nom: "Frère Odo", ligne: "Vieux Veilleur aveugle qui fredonne sans arrêt ; doux, têtu, il connaît plus de fragments du Chant qu'il ne l'avoue." },
-    { nom: "Gorrek Taille-Os", ligne: "Forgeron ossarien taciturne, couvert de tatouages ; forge des armes en écaille de Titan et ne parle qu'en phrases de trois mots." },
-    { nom: "Le Prophète Sans-Visage", ligne: "Chef des Éveilleurs, masque lisse de nacre, voix à plusieurs échos ; sous le masque, un corps entièrement pris par la Fièvre (à révéler à l'acte 2). Ennemi franc." }
+    { nom: "Gorrek Taille-Os", ligne: "Forgeron ossarien taciturne, couvert de tatouages ; forge des armes en écaille de Titan et ne parle qu'en phrases de trois mots." }
   ],
 
   lieux: [
@@ -885,17 +884,14 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
     { nom: "Les Mines de Kraag", ligne: "Titan de pierre aux écailles grandes comme des maisons ; galeries ossariennes, forges brûlantes." },
     { nom: "La Brume-Mère", ligne: "Mer de brume entre les Titans, parcourue par les glisseurs ; des choses y nagent." },
     { nom: "Le Monastère du Murmure", ligne: "Monastère suspendu par des chaînes sous le menton d'un Titan, où l'on garde des fragments du Chant." },
-    { nom: "Les Récifs d'Os", ligne: "Squelette du Titan Orun, au fond de la brume ; une cage thoracique grande comme une ville, où l'on découvre ce qui l'a tué." },
-    { nom: "Le Cœur d'Aldaroth", ligne: "L'intérieur du Titan vivant : veines-tunnels, poumons-cavernes, et le cœur où niche Celui-qui-Ronge. Lieu final." }
+    { nom: "Les Récifs d'Os", ligne: "Squelette du Titan Orun, au fond de la brume ; une cage thoracique grande comme une ville ; peu en sont revenus." }
   ],
 
   bestiaire: [
     "Fiévreux : animaux et gens rongés de veines noires, rapides et enragés (PV 6–9).",
     "Cauchemars ailés : créatures de fumée nées des mauvais rêves des Titans, craignent le chant (PV 8).",
     "Tiques-titans : parasites géants à carapace, attirés par la Fièvre (PV 12–14).",
-    "Éveilleurs : cultistes armés de lames d'os et de magie de fièvre (PV 8–12).",
-    "Boss jalons : la Mère-Tique (acte 1), le Cauchemar de Kraag (acte 2), le Prophète Sans-Visage (début d'acte 3).",
-    "Celui-qui-Ronge : parasite colossal niché dans le cœur d'Aldaroth, boss final (PV 60, plusieurs phases)."
+    "Éveilleurs : cultistes armés de lames d'os et de magie de fièvre (PV 8–12)."
   ],
 
   economie: "Monnaie : écailles. Nuit à l'auberge 3, repas 1, ration 1, potion de soin (sève de Sylvanthe) 15, corde de 20 m 2, arme courante 10–25, arme en écaille de Titan 60, armure 30–80, passage en glisseur entre deux Titans 10. La Compagnie des Cordes rachète le butin à moitié prix.",
@@ -952,15 +948,6 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
 
   quete_principale: "Retrouver les cinq Gemmes de Couleur, chasser le Brouillard Gris et comprendre pourquoi Grisaille est si fâchée.",
 
-  actes: [
-    { n: 1, titre: "Le Brouillard se lève",
-      but: "Découvrir que les Gemmes ont disparu, recevoir la mission du Conseil des Lanternes et suivre la piste des Grisouilles." },
-    { n: 2, titre: "Les cinq Gemmes",
-      but: "Retrouver les Gemmes dans la Forêt-qui-Chuchote, le Lac Miroir, les Collines-Bonbons, la Grotte aux Échos et le Nuage-Château, chacune gardée par une créature ensorcelée qu'il faut libérer. Indice : Grisaille est seule et triste." },
-    { n: 3, titre: "La Tour Arc-en-Ciel",
-      but: "Monter dans la Tour, affronter les tours de magie de Grisaille, lui rendre le sourire en l'invitant à la fête, et replacer les Gemmes." }
-  ],
-
   menace: {
     nom: "Brouillard",
     paliers: [
@@ -976,7 +963,7 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
     { nom: "Mamie Pétunia", ligne: "doyenne du Conseil, chapeau à fleurs, toujours un gâteau dans son panier." },
     { nom: "Pic-Pic", ligne: "marchand-hérisson bavard, vend de tout et exagère toujours un peu." },
     { nom: "Bulle", ligne: "Grisouille maladroite qui a quitté Grisaille et voudrait se faire des amis." },
-    { nom: "Grisaille", ligne: "petite sorcière en manteau gris, très douée et très vexée ; au fond, elle voulait juste être invitée." }
+    { nom: "Grisaille", ligne: "petite sorcière en manteau gris, très douée et très vexée." }
   ],
 
   lieux: [
@@ -992,8 +979,7 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
   bestiaire: [
     "Grisouilles : petits nuages grognons qui chipent les couleurs ; un bon coup les fait éternuer et s'envoler (PV 3–5).",
     "Corbeaux-gris : chapardeurs bruyants, on peut les distraire avec quelque chose de brillant (PV 4).",
-    "Gardiens ensorcelés : Hibou géant, Grenouille-Reine, Golem de guimauve, Dragonnet grognon (PV 12–18) ; vaincus, ils retrouvent leurs couleurs et deviennent amis.",
-    "Grisaille : boss final (PV 30) ; vaincue, elle n'est pas punie mais consolée."
+    "Gardiens ensorcelés : Hibou géant, Grenouille-Reine, Golem de guimauve, Dragonnet grognon (PV 12–18) ; vaincus, ils retrouvent leurs couleurs et deviennent amis."
   ],
 
   economie: "Prix : nuit à l'auberge 2 écus, repas 1 écu, potion de soin (sirop de framboise magique) 8 écus, objet courant 5–15 écus, objet magique 40 écus et plus.",
@@ -1053,6 +1039,35 @@ const Campagnes = {
   },
   activer(etat) { CAMPAGNE = Campagnes.dePartie(etat); return CAMPAGNE; },
 
+  // Valide les secrets d'une partie (générés en caché au lancement).
+  // Seuls les titres des actes sont montrés au joueur ; tout le reste ne va qu'au MJ.
+  validerSecrets(o) {
+    if (!o || typeof o !== "object") return null;
+    const L = (v, n, max = 300) => (Array.isArray(v) ? v : []).map((x) => texte(typeof x === "string" ? x : JSON.stringify(x), max)).filter(Boolean).slice(0, n);
+    const actes = (Array.isArray(o.actes) ? o.actes : []).slice(0, 3).map((a, i) => ({
+      n: i + 1, titre: texte(a?.titre, 50) || `Acte ${i + 1}`, but: texte(a?.but, 600)
+    }));
+    if (actes.length < 3 || actes.some((a) => !a.but)) return null;
+    const verite = texte(o.verite, 1200);
+    if (!verite) return null;
+    const ant = o.antagoniste && typeof o.antagoniste === "object" ? o.antagoniste : {};
+    return {
+      actes,
+      verite,
+      antagoniste: { nom: texte(ant.nom, 60), apparence: texte(ant.apparence, 300), motivation: texte(ant.motivation, 300), secret: texte(ant.secret, 400) },
+      revelations: (Array.isArray(o.revelations) ? o.revelations : []).slice(0, 4).map((r) => ({
+        acte: clamp(entier(r?.acte, 2), 1, 3), revelation: texte(r?.revelation, 500), indices: L(r?.indices, 4, 200)
+      })).filter((r) => r.revelation),
+      boss: (Array.isArray(o.boss) ? o.boss : []).slice(0, 5).map((b) => ({
+        acte: clamp(entier(b?.acte, 1), 1, 3), nom: texte(b?.nom, 60), description: texte(b?.description, 300), pv: clamp(entier(b?.pv, 20), 5, 120)
+      })).filter((b) => b.nom),
+      pnj_caches: (Array.isArray(o.pnj_caches) ? o.pnj_caches : []).slice(0, 3).map((x) => ({ nom: texte(x?.nom, 60), ligne: texte(x?.ligne, 200), role: texte(x?.role, 300) })).filter((x) => x.nom),
+      lieux_caches: (Array.isArray(o.lieux_caches) ? o.lieux_caches : []).slice(0, 4).map((x) => ({ nom: texte(x?.nom, 60), ligne: texte(x?.ligne, 250) })).filter((x) => x.nom),
+      fil_personnel: texte(o.fil_personnel, 500),
+      fin: texte(o.fin, 600)
+    };
+  },
+
   // Valide et complète un univers produit par Claude. Ne garde que des
   // champs texte bornés ; classes et règles restent celles du moteur.
   valider(o, publicCible) {
@@ -1066,8 +1081,6 @@ const Campagnes = {
       return { nom: texte(p?.nom, 40), ligne: texte(p?.ligne, 250), trait: texte(p?.trait, 200), bonus: { [cles[0]]: 1, [cles[1]]: 1 } };
     }).filter((p) => p.nom);
     if (!peuples.length) peuples.push({ nom: "Humain", ligne: "Habitant ordinaire de ce monde.", trait: "S'adapte à tout.", bonus: { "Présence": 1, "Endurance": 1 } });
-    const actes = (Array.isArray(o?.actes) ? o.actes : []).slice(0, 3).map((a, i) => ({ n: i + 1, titre: texte(a?.titre, 60) || `Acte ${i + 1}`, but: texte(a?.but, 400) }));
-    while (actes.length < 3) actes.push({ n: actes.length + 1, titre: `Acte ${actes.length + 1}`, but: "Faire avancer la quête principale." });
     const paliers = L(o?.menace?.paliers, 5, 200);
     while (paliers.length < 5) paliers.push("La menace grandit.");
     const lieux = nomLigne(o?.lieux, 8);
@@ -1085,7 +1098,6 @@ const Campagnes = {
       factions: nomLigne(o?.factions, 4),
       peuples,
       quete_principale: texte(o?.quete_principale, 300) || "Accomplir la grande quête.",
-      actes,
       menace: { nom: texte(o?.menace?.nom, 30) || "Menace", paliers },
       pnj_cles: nomLigne(o?.pnj_cles, 4),
       lieux,
@@ -1118,7 +1130,11 @@ const LIMITE_PNJ = 4;
 const LIMITE_LIEUX = 30;
 const MAX_HEROS = 2;
 
+const ACTES_DEFAUT = [1, 2, 3].map((n) => ({ n, titre: `Acte ${n}`, but: "" }));
+
 const Etat = {
+  // Les actes viennent des secrets générés pour la partie (titres seuls visibles).
+  actes: (etat) => etat?.secrets?.actes || CAMPAGNE.actes || ACTES_DEFAUT,
   classe: (h) => classesDe(CAMPAGNE).find((a) => a.nom === h.archetype) || classesDe(CAMPAGNE)[0],
   peuple: (h) => CAMPAGNE.peuples.find((p) => p.nom === h.peuple),
   voie: (h) => Etat.classe(h)?.voies.find((v) => v.nom === h.voie) || null,
@@ -1302,8 +1318,9 @@ const Etat = {
     const obj = texte(ch.objectif_actuel, 200);
     if (obj && obj !== etat.quete.objectif_actuel) { etat.quete.objectif_actuel = obj; effets.push("Nouvel objectif"); }
     if (ch.acte !== undefined && ch.acte !== null) {
-      const a = clamp(entier(ch.acte, etat.quete.acte), 1, CAMPAGNE.actes.length);
-      if (a !== etat.quete.acte) { etat.quete.acte = a; effets.push(`Acte ${a} : ${CAMPAGNE.actes[a - 1].titre}`); }
+      const actes = Etat.actes(etat);
+      const a = clamp(entier(ch.acte, etat.quete.acte), 1, actes.length);
+      if (a !== etat.quete.acte) { etat.quete.acte = a; effets.push(`Acte ${a} : ${actes[a - 1].titre}`); }
     }
     for (const p of Array.isArray(ch.pnj) ? ch.pnj : []) {
       const nom = texte(p?.nom, 50); if (!nom) continue;
@@ -1688,6 +1705,7 @@ function reglesMJ(etat) {
   r.push(`7. Monde vivant. Du butin après les ${famille ? "épreuves" : "combats"} et l'exploration. Du commerce dans les lieux habités, aux prix de l'économie : on ne peut acheter que ce qu'on peut payer (l'or est commun au groupe), on revend à moitié prix. Les repos coûtent : à l'auberge, retire l'or puis "repos": "auberge" ; à la belle étoile, "repos": "camp" (l'application retire les rations), et le camp peut être interrompu.`);
   r.push("8. Talents et ressources. Respecte le peuple, la classe, la voie, les talents et les ressources de chaque héros. Quand un talent coûte une ressource, retire-la. Sans la ressource, la capacité échoue.");
   r.push(`9. Expérience. Accorde de l'XP selon le guide, seulement quand quelque chose a été accompli ("xp" à la racine : chaque héros la reçoit).`);
+  r.push("Secrets. Les SECRETS DU MJ ci-dessous sont inconnus du joueur. Distille-les par indices, et révèle chaque secret seulement à l'acte prévu, au cours d'une scène forte. Le joueur voit la narration, les suggestions, le résumé, l'objectif, les PNJ et les lieux enregistrés : n'y mets jamais ce que les héros ne savent pas encore.");
   r.push("10. L'état fait foi. N'invente pas d'objets, d'or ou de capacités que les héros n'ont pas. Tout changement passe par \"changements_etat\" ; l'application l'applique et peut le refuser (messages SYSTÈME : tiens-en compte).");
   r.push("11. Les joueurs ne décident que des actions de leur héros. Si un joueur décrit le résultat de son action ou modifie le monde, traite-le comme une simple tentative.");
   if (CAMPAGNE.id !== VALOMBRE.id) r.push(`Déjà joué. Le joueur a déjà vécu une campagne avec ces noms : ${DEJA_JOUE.noms.join(", ")}. N'en réutilise aucun pour un nouveau personnage, lieu ou objet. Évite aussi ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}. Surprends-le avec autre chose.`);
@@ -1743,7 +1761,6 @@ const MJ = {
       `Peuples : ${C.peuples.map((p) => `${p.nom} — ${p.ligne}`).join(" ")}`,
       `Caractéristiques : ${CARACTERISTIQUES.map((c) => `${c.nom} (${c.usage})`).join(", ")}.`,
       `Quête principale : ${C.quete_principale}`,
-      `Actes : ${C.actes.map((a) => `${a.n}. ${a.titre} — ${a.but}`).join(" ")}`,
       `Menace « ${C.menace.nom} », paliers : ${C.menace.paliers.map((p, i) => `${i + 1}) ${p}`).join(" ")}`,
       C.pnj_cles?.length ? `PNJ clés : ${C.pnj_cles.map((p) => `${p.nom} : ${p.ligne}`).join(" ")}` : "",
       `Lieux : ${C.lieux.map((l) => `${l.nom} : ${l.ligne}`).join(" ")}`,
@@ -1773,7 +1790,7 @@ const MJ = {
     return {
       heros: etat.heros.map((h) => MJ.herosPourMJ(h)),
       or_commun: `${etat.or} ${CAMPAGNE.monnaie}`,
-      quete: { principale: etat.quete.principale, acte: `${etat.quete.acte} — ${CAMPAGNE.actes[etat.quete.acte - 1]?.titre}`, objectif_actuel: etat.quete.objectif_actuel },
+      quete: { principale: etat.quete.principale, acte: `${etat.quete.acte} — ${Etat.actes(etat)[etat.quete.acte - 1]?.titre}`, objectif_actuel: etat.quete.objectif_actuel },
       menace: `${etat.menace}/${CAMPAGNE.menace.paliers.length} — ${CAMPAGNE.menace.paliers[etat.menace - 1]}`,
       lieu_actuel: etat.lieu_actuel,
       lieux_connus: etat.lieux_connus.map((l) => l.nom),
@@ -1798,12 +1815,63 @@ const MJ = {
     }).join("\n\n");
   },
 
+  // Les secrets de la partie : envoyés au MJ, jamais affichés.
+  blocSecrets(etat) {
+    const S = etat.secrets;
+    if (!S) {
+      const actes = CAMPAGNE.actes;   // anciennes parties : actes écrits dans la campagne
+      return actes ? `ACTES (secrets du MJ) : ${actes.map((a) => `${a.n}. ${a.titre} — ${a.but}`).join(" ")}` : "ACTES : improvise une quête en 3 actes avec une révélation à l'acte 2, cohérente avec l'univers.";
+    }
+    return `SECRETS DU MJ (le joueur ne les connaît pas) :
+${JSON.stringify(S)}`;
+  },
+
+  // Au lancement d'une partie, Claude invente en caché la vérité de l'histoire.
+  async genererSecrets(etat) {
+    if (!this.sample) throw { code: "not_granted" };
+    const famille = etat.public === "famille";
+    const C = CAMPAGNE;
+    const eventees = (C.idees_eventees || []).join(" ; ");
+    const prompt = `Tu prépares, en secret, l'intrigue d'une campagne de jeu de rôle en français. Le joueur ne lira JAMAIS ce que tu écris ici : seul le meneur de jeu le recevra. Sois surprenant, cohérent et généreux en moments forts.
+
+UNIVERS (ce que tout le monde sait) :
+${this.univers()}
+
+HÉROS : ${etat.heros.map((h) => `${h.nom}, ${h.peuple}, ${h.archetype}`).join(" ; ")}.
+PUBLIC : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence ; les adversaires sont ensorcelés ou grognons et deviennent amis une fois vaincus ; secrets tendres et étonnants, jamais effrayants" : "épique — une vraie menace, des forces du mal franchement mauvaises, combattues sans dilemme moral"}.
+
+CONTRAINTES :
+- Invente ce qui se passe VRAIMENT derrière la menace, au-delà de ce que dit l'univers. La quête principale publique reste vraie, mais elle cache une vérité plus grande.
+- Une révélation forte à l'acte 2, préparée par des indices dès l'acte 1. Un dernier rebondissement à l'acte 3.
+- N'utilise pas le ressort du dirigeant respecté ou de l'allié de confiance qui trahit en secret.
+- N'utilise aucun de ces noms déjà joués : ${DEJA_JOUE.noms.join(", ")}.
+- Évite ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}.${eventees ? `
+- Le joueur connaît déjà ces idées : ne les reprends sous aucune forme : ${eventees}.` : ""}
+- Les titres des actes sont montrés au joueur : ils doivent être évocateurs sans rien révéler.
+
+Réponds uniquement avec un objet JSON :
+{"actes": [{"titre": "titre public, sans indice", "but": "ce qui doit se passer dans cet acte (secret)"}] (3),
+ "verite": "ce qui se passe réellement, 3 à 5 phrases",
+ "antagoniste": {"nom": "...", "apparence": "...", "motivation": "...", "secret": "..."},
+ "revelations": [{"acte": 2, "revelation": "...", "indices": ["indices à semer avant"]}] (2 ou 3),
+ "boss": [{"acte": 1, "nom": "...", "description": "...", "pv": 25}] (3 ou 4, le dernier est le boss final),
+ "pnj_caches": [{"nom": "...", "ligne": "apparence + trait", "role": "rôle secret dans l'intrigue"}] (1 ou 2),
+ "lieux_caches": [{"nom": "...", "ligne": "..."}] (2 ou 3, lieux que les héros découvriront),
+ "fil_personnel": "un lien entre le passé d'un héros et le mystère",
+ "fin": "comment l'histoire peut se conclure si les héros réussissent"}`;
+    const obj = await this.sample.json(prompt, { modelTier: "complex", cache: false });
+    const secrets = Campagnes.validerSecrets(obj);
+    if (!secrets) throw Object.assign(new Error("secrets illisibles"), { code: "secrets" });
+    return secrets;
+  },
+
   construirePrompt(etat, journal, action) {
     const titre = { jet: "RÉSULTAT DU JET", ouverture: "OUVERTURE DE LA PARTIE" }[action.role] || "ACTION DU JOUEUR";
     const corps = action.role === "jet" ? action.pourMJ : action.heros ? `${action.heros} — ${action.texte}` : action.texte;
     return [
       reglesMJ(etat),
       this.univers(),
+      this.blocSecrets(etat),
       `ÉTAT ACTUEL (fait foi) :\n${JSON.stringify(this.etatPourMJ(etat))}`,
       `RÉSUMÉ DE L'HISTOIRE JUSQU'ICI :\n${etat.resume || "(début de l'aventure)"}`,
       `DERNIERS ÉCHANGES :\n${this.historique(journal) || "(aucun)"}`,
@@ -1852,16 +1920,17 @@ const MJ = {
     const prompt = `Invente l'univers d'une campagne de jeu de rôle en français à partir de ce thème : « ${texte(theme, 500)} ».
 Public : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence, des adversaires ensorcelés ou grognons qui deviennent amis une fois vaincus" : "adulte — épique, une vraie menace et des forces du mal à combattre sans dilemme moral"}.
 N'utilise aucun de ces noms déjà joués : ${DEJA_JOUE.noms.join(", ")}. Évite ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}.
-L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples variés, des factions, une menace qui monte en 5 paliers, une quête en 3 actes avec une révélation à l'acte 2.
+L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples variés, des factions, une menace qui monte en 5 paliers.
+Le joueur va LIRE cet univers : n'y mets aucun secret, aucun traître, aucune révélation, aucun boss caché. Seulement ce que tout habitant sait. L'intrigue secrète sera inventée à part.
 Réponds uniquement avec un objet JSON de cette forme :
 {"titre": "...", "sous_titre": "une phrase", "monnaie": "nom court",
  "cadre": "2 paragraphes", "ton": "1 phrase", "histoire": ["4 étapes de l'histoire du monde"],
  "factions": [{"nom": "...", "ligne": "..."}] (3),
  "peuples": [{"nom": "...", "ligne": "description", "trait": "capacité narrative", "bonus": {"<carac>": 1, "<autre carac>": 1}}] (5 peuples jouables ; caracs parmi ${CARACS.join(", ")}),
- "quete_principale": "...", "actes": [{"titre": "...", "but": "..."}] (3),
+ "quete_principale": "ce que les héros savent devoir accomplir",
  "menace": {"nom": "un mot", "paliers": ["5 paliers, du plus faible au plus fort"]},
- "pnj_cles": [{"nom": "...", "ligne": "apparence + trait"}] (4), "lieux": [{"nom": "...", "ligne": "..."}] (6, le premier est le point de départ avec une auberge),
- "bestiaire": ["5 adversaires avec PV indicatifs, dont un boss final"], "economie": "prix indicatifs",
+ "pnj_cles": [{"nom": "...", "ligne": "apparence + trait, sans secret"}] (3 ou 4), "lieux": [{"nom": "...", "ligne": "..."}] (6 lieux connus de tous, le premier est le point de départ avec une auberge),
+ "bestiaire": ["4 ou 5 adversaires courants avec PV indicatifs, sans boss"], "economie": "prix indicatifs",
  "objectif_initial": "...", "ouverture": "la scène d'ouverture en 2 phrases"}`;
     const obj = await this.sample.json(prompt, { modelTier: "complex", cache: false });
     const c = Campagnes.valider(obj, pub);
@@ -2114,13 +2183,18 @@ const Creation = {
     const heros = this.heros.slice(0, this.nombre).map((h, i) => ({ ...h, nom: h.nom.trim() || (i === 0 ? "Aelis" : "Bran") }));
     const etat = Etat.creer({ campagne: c, public: this.public, heros });
     $("#btn-commencer").disabled = true;
-    $("#creation-statut").textContent = "Préparation de l'aventure…";
+    $("#creation-statut").textContent = "Le MJ prépare les secrets de l'histoire… (quelques secondes)";
     try {
+      try { etat.secrets = await MJ.genererSecrets(etat); }
+      catch (e) {
+        $("#creation-statut").textContent = messageErreurMJ(e) + " Les secrets de l'histoire n'ont pas pu être préparés : réessaie.";
+        return;
+      }
       await Stockage.creerPartie(etat);
       await Jeu.ouvrir(etat, [], false);
       Jeu.tour({ role: "ouverture", texte: `Lance l'aventure. Scène d'ouverture : ${CAMPAGNE.ouverture} Présente ${etat.heros.length > 1 ? "les héros" : "le héros"} en une phrase dans la scène, puis installe la première situation.` });
     } catch (e) {
-      console.error(e);
+      console.error(e?.message || e);
       $("#creation-statut").textContent = "La partie n'a pas pu être créée. Réessaie.";
     } finally { $("#btn-commencer").disabled = false; }
   }
@@ -2383,7 +2457,7 @@ const UI = {
   majBarre() {
     const e = Jeu.etat;
     $("#b-titre").textContent = CAMPAGNE.titre;
-    $("#b-acte").textContent = `Acte ${e.quete.acte} · ${CAMPAGNE.actes[e.quete.acte - 1]?.titre || ""} · Jour ${e.jour}`;
+    $("#b-acte").textContent = `Acte ${e.quete.acte} · ${Etat.actes(e)[e.quete.acte - 1]?.titre || ""} · Jour ${e.jour}`;
     $("#b-menace").textContent = `${CAMPAGNE.menace.nom} ${e.menace}/${CAMPAGNE.menace.paliers.length}`;
     const zone = vider($("#b-heros"));
     for (const h of e.heros) {
@@ -2666,7 +2740,7 @@ const UI = {
     const e = Jeu.etat, zone = vider($("#v-carnet"));
     const p = el("div", { class: "panneau" });
     zone.append(p);
-    const acte = CAMPAGNE.actes[e.quete.acte - 1];
+    const acte = Etat.actes(e)[e.quete.acte - 1];
     const nbPaliers = CAMPAGNE.menace.paliers.length;
     p.append(el("div", { class: "carte" }, el("h2", { text: "Quête" }),
       el("p", { text: e.quete.principale, style: "margin-top:0" }),

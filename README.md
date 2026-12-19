@@ -20,7 +20,7 @@ Une application de **jeu de rôle narratif** où **Claude est le meneur de jeu**
 - **Plusieurs façons de choisir l'univers** :
   - **Le Sommeil des Titans** : fantasy épique et vertigineuse. Les peuples vivent sur le dos de titans endormis, et une fièvre noire venue de l'Abîme est en train de les réveiller.
   - **Le Pays des Couleurs Perdues** : conte pour jouer avec un enfant. Une sorcière vexée vole les couleurs de la vallée.
-  - **Thème libre** : on décrit une idée (« des pirates dans le ciel ») et Claude génère un univers complet, avec son histoire, ses peuples, ses factions, une quête en trois actes et une menace en cinq paliers.
+  - **Thème libre** : on décrit une idée (« des pirates dans le ciel ») et Claude génère un univers complet, avec son histoire, ses peuples, ses factions et une menace en cinq paliers.
 - **Deux publics** :
   - **Épique** : de vrais combats contre des forces du mal, et une menace qui monte.
   - **Famille** : ni mort, ni sang, ni rien d'effrayant. Les adversaires sont ensorcelés ou grognons et redeviennent gentils une fois vaincus. Un héros à 0 PV est seulement épuisé.
@@ -68,7 +68,7 @@ flowchart LR
 | # | Module | Rôle |
 |---|---|---|
 | 0 | **Règles du moteur** | Caractéristiques (Force, Agilité, Endurance, Esprit, Présence), progression, ressources rechargeables, classes génériques avec leurs voies. Communes à tous les univers. |
-| 1 | **Campagnes** | Les univers, sans aucune logique : cadre, ton, histoire, factions, peuples, quête en actes, paliers de menace, PNJ clés, lieux, bestiaire, économie. Une campagne peut aussi définir ses propres classes, comme Valombre. |
+| 1 | **Campagnes** | Les univers, sans aucune logique : cadre, ton, histoire, factions, peuples, quête publique, paliers de menace, PNJ clés, lieux, bestiaire, économie. **Aucun secret** : seulement ce que tout habitant du monde sait. Une campagne peut aussi définir ses propres classes, comme Valombre. |
 | 2 | Utilitaires | Bornes, normalisation, délais, et accès unique à `claude.use`. |
 | 3 | `Campagnes` | Choix de la campagne d'une partie et **validation des univers générés** : uniquement des champs texte bornés, complétés si besoin. |
 | 4 | `Etat` | Création des héros, **application des changements proposés par le MJ**, niveaux, voies, inventaire. Ce sont des fonctions pures. |
@@ -109,12 +109,33 @@ Claude n'a aucune mémoire entre deux appels. Chaque appel contient :
 
 1. les **règles du MJ**, adaptées au public (épique ou famille) et au nombre de héros : neutralité, jets sans annonce des conséquences, fil rouge avec une menace qui monte, peu de PNJ, combats francs, butin, commerce, repos payants, style court pour téléphone ;
 2. l'**univers** (la campagne) ;
-3. l'**état actuel**, avec les valeurs calculées (modificateurs avec bonus d'objets, poids du sac, palier de menace) ;
-4. le **résumé** de l'histoire, que le MJ réécrit seulement quand c'est nécessaire ;
-5. les **8 derniers échanges** seulement ;
-6. le **format de réponse** attendu.
+3. les **secrets de la partie** (voir plus bas) ;
+4. l'**état actuel**, avec les valeurs calculées (modificateurs avec bonus d'objets, poids du sac, palier de menace) ;
+5. le **résumé** de l'histoire, que le MJ réécrit seulement quand c'est nécessaire ;
+6. les **8 derniers échanges** seulement ;
+7. le **format de réponse** attendu.
 
 La réponse arrive en streaming. L'app extrait le champ `narration` d'un JSON encore incomplet pour l'afficher au fur et à mesure.
+
+### Des secrets que personne ne connaît, pas même le développeur
+
+Le développeur de l'app en est aussi le joueur. Écrire l'intrigue dans le code, c'est donc se spoiler soi-même. Pour éviter ça, les univers ne contiennent que ce qui est public.
+
+Au lancement d'une partie, un **appel caché** à Claude invente l'intrigue de cette partie précise, à partir de l'univers, des héros et du public :
+- les 3 actes ;
+- la vérité derrière la menace ;
+- l'antagoniste ;
+- les révélations, avec les indices à semer avant ;
+- les boss ;
+- les PNJ et les lieux cachés ;
+- un lien avec le passé d'un héros ;
+- la fin.
+
+Ces secrets sont validés, puis enregistrés dans la sauvegarde de la partie. Ils sont **transmis au MJ à chaque tour et jamais affichés**. Seuls les titres des actes apparaissent à l'écran, et ils sont écrits pour ne rien révéler.
+
+Le MJ a pour consigne de distiller les secrets par indices et de garder le résumé, l'objectif, les PNJ et les lieux visibles limités à ce que les héros savent. Deux parties dans le même univers ont donc des intrigues différentes. Si la génération échoue, la partie n'est pas créée et le joueur peut réessayer.
+
+Pour vérifier qu'aucun secret ne s'affiche, les tests et le mock (`SECRET-MOCK`) utilisent des marqueurs.
 
 ### Sauvegarde
 
@@ -152,7 +173,7 @@ Les champs utiles :
   cadre, ton, histoire: [...], factions: [{ nom, ligne }],
   peuples: [{ nom, ligne, trait, bonus: { Force: 1, Esprit: 1 } }],
   archetypes: [...],            // facultatif : sinon CLASSES_GENERIQUES
-  quete_principale, actes: [{ n, titre, but }],
+  quete_principale,             // ce que les héros savent, sans secret
   menace: { nom, paliers: [5 textes] },
   pnj_cles: [{ nom, ligne }], lieux: [{ nom, ligne }],
   bestiaire: [...], economie, objectif_initial, ouverture
@@ -194,6 +215,7 @@ Des paramètres d'URL permettent de tester les cas limites :
 | `?mock=denied` | `not_granted`. |
 | `?mock=ratelimit` | Le 2ᵉ appel renvoie `rate_limited`. |
 | `?mock=badjson` | Une réponse sur trois est invalide. |
+| `?mock=nosecrets` | La génération des secrets échoue. |
 | `?mock=slowdb` | La db met 12 s à répondre. |
 | `?mock=faildb` | Les lectures db échouent. |
 | `?mock=reset` | Vide la db locale au chargement. |

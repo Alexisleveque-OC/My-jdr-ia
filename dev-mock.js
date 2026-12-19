@@ -16,6 +16,7 @@
      ?mock=ratelimit  le 2e appel au MJ renvoie rate_limited
      ?mock=denied     le MJ renvoie not_granted
      ?mock=badjson    une réponse sur trois est du JSON invalide
+     ?mock=nosecrets  la génération des secrets renvoie un JSON inutilisable
      ?mock=slowdb     la db met 12 s à répondre (teste le délai)
      ?mock=faildb     les lectures db échouent
      ?mock=reset      vide la db locale au chargement
@@ -165,6 +166,19 @@
     calls++;
     if (has("denied")) throw err("not_granted");
     await wait(1200);
+    const prompt = typeof input === "string" ? input : input.map((m) => m.content).join("\n");
+    if (/SECRETS|en secret, l'intrigue/.test(prompt)) {
+      if (has("nosecrets")) return { rien: true };
+      // Secrets fictifs, marqués pour vérifier qu'ils ne s'affichent jamais.
+      return {
+        actes: [{ titre: "Premiers signes", but: "SECRET-MOCK acte 1" }, { titre: "Le voyage", but: "SECRET-MOCK acte 2" }, { titre: "L'ultime nuit", but: "SECRET-MOCK acte 3" }],
+        verite: "SECRET-MOCK vérité", antagoniste: { nom: "SECRET-MOCK Antagoniste", apparence: "x", motivation: "x", secret: "x" },
+        revelations: [{ acte: 2, revelation: "SECRET-MOCK révélation", indices: ["SECRET-MOCK indice"] }],
+        boss: [{ acte: 3, nom: "SECRET-MOCK Boss", description: "x", pv: 50 }],
+        pnj_caches: [{ nom: "SECRET-MOCK PNJ", ligne: "x", role: "x" }], lieux_caches: [{ nom: "SECRET-MOCK Lieu", ligne: "x" }],
+        fil_personnel: "SECRET-MOCK fil", fin: "SECRET-MOCK fin"
+      };
+    }
     return {
       titre: "Les Brumes de l'Archipel", sous_titre: "(univers fictif du mock)", monnaie: "perles",
       cadre: "Un archipel de mille îles flottantes reliées par des ponts de corde et des baleines volantes.\n\nDepuis peu, une brume violette avale les îles une à une.",

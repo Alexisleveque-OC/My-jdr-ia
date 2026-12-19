@@ -111,21 +111,40 @@ test("prompt : public famille et contexte limité aux 8 derniers échanges", () 
 
 test("univers généré : validé et complété", () => {
   const c = Campagnes.valider({ titre: "X", peuples: [{ nom: "Sirène", bonus: { force: 1, esprit: 1 } }], lieux: [] }, "famille");
-  assert.equal(c.actes.length, 3);
+  assert.equal(c.actes, undefined);
   assert.equal(c.menace.paliers.length, 5);
   assert.deepEqual(c.peuples[0].bonus, { Force: 1, Esprit: 1 });
   assert.equal(c.public, "famille");
 });
 
-test("univers intégrés : complets et jouables (création + prompt)", () => {
+test("univers intégrés : complets, jouables et sans secrets", () => {
   for (const c of CAMPAGNES_INTEGREES) {
-    assert.equal(c.actes.length, 3, c.id);
+    assert.equal(c.actes, undefined, `${c.id} : les actes sont générés en secret`);
     assert.equal(c.menace.paliers.length, 5, c.id);
     assert.ok(c.peuples.length >= 4 && c.lieux.length >= 5 && c.pnj_cles.length <= 4, c.id);
+    assert.ok(!JSON.stringify({ ...c, idees_eventees: undefined }).match(/à révéler|en secret|révélation|boss final/i), `${c.id} contient un secret`);
     for (const p of c.peuples) assert.equal(Object.values(p.bonus).reduce((a, b) => a + b, 0), 2, `${c.id} ${p.nom}`);
     const e = partie([{ nom: "A", peuple: c.peuples[1].nom, archetype: "Rôdeur" }], c, c.public);
     assert.equal(e.lieu_actuel, c.lieux[0].nom);
     assert.match(MJ.construirePrompt(e, [], { role: "ouverture", texte: c.ouverture }), new RegExp(c.titre));
   }
   assert.equal(CAMPAGNES_INTEGREES[0], TITANS);
+});
+
+test("secrets : validés, envoyés au MJ, absents de la vue joueur", () => {
+  assert.equal(Campagnes.validerSecrets({ verite: "x" }), null);          // incomplets : refusés
+  const S = Campagnes.validerSecrets({
+    actes: [{ titre: "Un", but: "SECRET-1" }, { titre: "Deux", but: "SECRET-2" }, { titre: "Trois", but: "SECRET-3" }],
+    verite: "SECRET-V", antagoniste: { nom: "SECRET-A" }, boss: [{ acte: 3, nom: "SECRET-B", pv: 999 }]
+  });
+  assert.equal(S.boss[0].pv, 120);
+  const e = partie([{ nom: "A", peuple: TITANS.peuples[0].nom, archetype: "Mage" }], TITANS);
+  e.secrets = S;
+  assert.equal(Etat.actes(e)[1].titre, "Deux");
+  const prompt = MJ.construirePrompt(e, [], { role: "joueur", texte: "go" });
+  for (const m of ["SECRET-1", "SECRET-V", "SECRET-A", "SECRET-B"]) assert.ok(prompt.includes(m), m);
+  // L'état vu par le récap (et toute vue joueur) ne contient aucun secret.
+  assert.ok(!JSON.stringify(MJ.etatPourMJ(e)).includes("SECRET-"));
+  const r = Etat.appliquer(e, { acte: 2 }, "h1");
+  assert.ok(r.effets.includes("Acte 2 : Deux"));
 });
