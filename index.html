@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b0a">
+<title>Les Cendres de Valombre — JDR solo</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5.1.0/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.1.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.1.0/400-italic.css">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<!--__HTML__-->
+
+<!-- Dev local uniquement : charge un faux claude.use hors de claude.ai.
+     Sur claude.ai, window.claude existe et ce fichier n'est jamais demandé. -->
+<script>
+(function () {
+  var local = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|0\.0\.0\.0|)$/.test(location.hostname);
+  if (!window.claude && local) document.write('<script src="dev-mock.js"><\/script>');
+})();
+</script>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   1. CAMPAGNE — l'univers, et seulement l'univers.
+   Remplacer cet objet suffit pour jouer dans un autre monde : le moteur
+   lit les caractéristiques, peuples, archétypes, lieux et PNJ d'ici.
+   ===================================================================== */
+const CAMPAGNE = {
+  id: "cendres-de-valombre",
+  titre: "Les Cendres de Valombre",
+  sous_titre: "Le soleil s'éteint. Quelqu'un doit rallumer les Braises.",
+  monnaie: "po",
+
+  cadre: `Le monde d'Aëlmor vit sous Solenne, un soleil que tous les peuples tiennent pour vivant. Il y a trois siècles, Vharos — un roi-sorcier qui buvait la lumière pour ne jamais mourir — fit tomber la Première Éclipse. Les Cinq Peuples s'unirent, l'enchaînèrent sous le Mont Cendral et scellèrent sa prison par le Pacte des Cinq Braises : chaque peuple garde un fragment de lumière solaire, et tant que les cinq brûlent, le sceau tient.
+Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaque semaine, Solenne pâlit à midi, et une cendre grise tombe comme une neige sur le Nord. Là où elle s'accumule, les morts se relèvent. Les peuples, divisés par de vieilles rancunes, s'accusent mutuellement de trahison au lieu de s'unir.`,
+
+  ton: "Dark fantasy épique. Monde beau mais blessé : lumière qui décline, cendre, ruines d'une alliance ancienne. Héroïsme franc face à un mal sans ambiguïté. Moments de chaleur (feu de camp, auberge, alliés) pour contraster avec l'ombre.",
+
+  histoire: [
+    "L'Âge du Zénith : les Cinq Peuples prospèrent sous Solenne ; Aurelle, la Cité-Miroir, est fondée.",
+    "La Première Éclipse (il y a 300 ans) : Vharos boit la lumière, la nuit dure un an, ses morts envahissent le monde.",
+    "Le Pacte des Cinq Braises : Vharos est scellé sous le Mont Cendral. Les Durhaïm ont fermé leurs portes pendant la guerre — les Sylvaëns ne l'ont jamais pardonné.",
+    "Les Cendrins : humains qui survécurent à la cendre de Vharos, marqués à jamais, tenus pour suspects depuis.",
+    "Aujourd'hui : les Braises faiblissent. L'Église de l'Aube accuse les Cendrins ; les Cendrins accusent l'Église."
+  ],
+
+  factions: [
+    { nom: "L'Église de l'Aube", ligne: "culte officiel de Solenne à Aurelle, puissant, garde la Braise de l'Aube ; ses paladins forment l'Ordre de l'Aube." },
+    { nom: "Les Lanterniers", ligne: "guilde marchande qui vend l'huile et la lumière ; s'enrichit de chaque jour plus court, pragmatique, achète et vend de tout." },
+    { nom: "La Cour des Cendres", ligne: "culte secret qui sert Vharos ; ses fidèles portent une braise noire sous la langue." }
+  ],
+
+  // Les caractéristiques, leur usage, et les bornes des modificateurs.
+  caracteristiques: [
+    { nom: "Force",     usage: "frapper, soulever, enfoncer, porter" },
+    { nom: "Agilité",   usage: "esquiver, viser, se faufiler, crocheter" },
+    { nom: "Endurance", usage: "encaisser, résister au poison, au froid, à la cendre" },
+    { nom: "Esprit",    usage: "magie, savoir, perception, déchiffrer" },
+    { nom: "Présence",  usage: "convaincre, intimider, marchander, inspirer" }
+  ],
+
+  peuples: [
+    { nom: "Marchois", bonus: { "Présence": 1, "Endurance": 1 },
+      ligne: "Humains du royaume de Valombre, têtus et pieux, partagés entre la foi en Solenne et la peur qu'elle les abandonne.",
+      trait: "Connaît les routes, les coutumes et les prix du royaume ; on lui ouvre les portes des villes humaines." },
+    { nom: "Sylvaën", bonus: { "Agilité": 1, "Esprit": 1 },
+      ligne: "Peuple longévif de la Sylve d'Ambre, lié aux arbres-lanternes qui boivent le jour et le rendent la nuit. Mémoire longue, rancune longue.",
+      trait: "Voit dans la pénombre ; les arbres et les bêtes sauvages lui sont moins hostiles. Méfiance des Durhaïm." },
+    { nom: "Durhaïm", bonus: { "Force": 1, "Endurance": 1 },
+      ligne: "Nains des Monts-Fournaise, gardiens du Feu Premier. Ils ont fermé leurs portes pendant la Première Éclipse et en portent encore la honte.",
+      trait: "Résiste à la chaleur et au feu, lit la pierre et les galeries. Les Sylvaëns le regardent de travers." },
+    { nom: "Cendrin", bonus: { "Endurance": 1, "Esprit": 1 },
+      ligne: "Descendant des survivants de la cendre : peau grise veinée de braise, yeux d'ambre. Méprisé, soupçonné de servir Vharos.",
+      trait: "Résiste à la corruption de la cendre et entend parfois le murmure des Cendreux. Mal accueilli à Aurelle." },
+    { nom: "Korvide", bonus: { "Agilité": 1, "Présence": 1 },
+      ligne: "Nomades masqués aux plumes noires, passeurs d'âmes qui escortent les morts vers Solenne. Depuis un an, les âmes ne partent plus.",
+      trait: "Peut échanger quelques mots avec un mort récent. Respecté et craint partout, jamais vraiment chez lui." }
+  ],
+
+  archetypes: [
+    { nom: "Lame", ligne: "Combattant de première ligne.",
+      caracs: { "Force": 2, "Agilité": 1, "Endurance": 2, "Esprit": 0, "Présence": 0 }, pv: 20,
+      equipement: { arme_principale: { nom: "Épée longue", note: "1d8" },
+                    arme_secondaire: { nom: "Bouclier rond", note: "parade" },
+                    armure: { nom: "Cotte de mailles", note: "armure lourde" } },
+      sac: [{ nom: "Pierre à aiguiser", qte: 1, poids: 1 }, { nom: "Corde", qte: 1, poids: 1 }],
+      ressources: { "Rations": 3, "Potions de soin": 1 }, or: 12,
+      pv_niveau: 5,
+      voies: [
+        { nom: "Barbare", ligne: "Fureur brute, encaisse et frappe plus fort que quiconque.", bonus: { "Force": 1 }, ressource: { "Rage": 2 },
+          talents: [ { nom: "Rage", desc: "Dépense 1 Rage : un combat entier à frapper plus fort et ignorer la douleur (+2 dégâts, −2 PV perdus par coup)." },
+                     { nom: "Cuir de pierre", desc: "Sans armure lourde, encaisse comme s'il en portait une." },
+                     { nom: "Colère sans fin", desc: "Tombé à 0 PV pendant une Rage, se relève une fois à 1 PV." } ] },
+        { nom: "Paladin de l'Aube", ligne: "Serment à Solenne : lumière, protection, châtiment des morts.", bonus: { "Présence": 1 }, ressource: { "Serment": 2 },
+          talents: [ { nom: "Châtiment solaire", desc: "Dépense 1 Serment : une frappe de lumière, dévastatrice contre les morts et la cendre." },
+                     { nom: "Imposition des mains", desc: "Une fois par repos, soigne 1d8+Présence PV à soi ou à un allié." },
+                     { nom: "Aura d'Aube", desc: "Les Cendreux hésitent à l'approcher ; les alliés proches résistent à la peur." } ] },
+        { nom: "Maître d'armes", ligne: "Technique, feintes et précision plutôt que force brute.", bonus: { "Agilité": 1 }, ressource: { "Manœuvres": 3 },
+          talents: [ { nom: "Manœuvres", desc: "Dépense 1 Manœuvre : désarmer, renverser, repousser ou riposter en plus de l'attaque." },
+                     { nom: "Lecture du combat", desc: "Devine le point faible d'un adversaire après un échange de coups." },
+                     { nom: "Tempête d'acier", desc: "Une fois par combat, frappe tous les ennemis à portée." } ] }
+      ] },
+    { nom: "Rôdeur", ligne: "Éclaireur, archer, survivant.",
+      caracs: { "Force": 1, "Agilité": 2, "Endurance": 1, "Esprit": 1, "Présence": 0 }, pv: 17,
+      equipement: { arme_principale: { nom: "Arc de frêne", note: "1d8, à distance" },
+                    arme_secondaire: { nom: "Coutelas", note: "1d6" },
+                    armure: { nom: "Cuir clouté", note: "armure légère" },
+                    cape: { nom: "Cape grise", note: "discrétion" } },
+      sac: [{ nom: "Corde", qte: 1, poids: 1 }, { nom: "Silex et amadou", qte: 1, poids: 0 }],
+      ressources: { "Rations": 4, "Flèches": 20, "Potions de soin": 1 }, or: 10,
+      pv_niveau: 4,
+      voies: [
+        { nom: "Archer", ligne: "Chaque flèche compte ; tue avant que l'ennemi n'arrive.", bonus: { "Agilité": 1 }, ressource: {},
+          talents: [ { nom: "Tir visé", desc: "Prend un tour pour viser : la flèche suivante frappe un point faible (+1d8 dégâts)." },
+                     { nom: "Volée", desc: "Une fois par combat, tire sur tous les ennemis visibles." },
+                     { nom: "Flèche de braise", desc: "Ses flèches enflammées terrassent les morts et éclairent la nuit." } ] },
+        { nom: "Ombre", ligne: "Voleur et assassin : serrures, poches et gorges.", bonus: { "Agilité": 1 }, ressource: {},
+          talents: [ { nom: "Attaque sournoise", desc: "Frapper un ennemi surpris ou distrait : +2d6 dégâts." },
+                     { nom: "Doigts de fée", desc: "Crochète, vole et désamorce là où d'autres n'essaient même pas." },
+                     { nom: "Disparition", desc: "Une fois par scène, se fond dans l'ombre même observé." } ] },
+        { nom: "Traqueur", ligne: "Pisteur des terres sauvages, accompagné d'une bête fidèle.", bonus: { "Esprit": 1 }, ressource: {},
+          talents: [ { nom: "Compagnon", desc: "Un loup gris (ou une bête choisie) l'accompagne, combat et flaire." },
+                     { nom: "Proie jurée", desc: "Désigne une proie : la suit partout et la frappe plus fort." },
+                     { nom: "Enfant de la Sylve", desc: "Ne se perd jamais, et la nature sauvage ne lui tend pas d'embuscade." } ] }
+      ] },
+    { nom: "Lumen", ligne: "Mage de lumière qui puise dans les restes de Solenne.",
+      caracs: { "Force": 0, "Agilité": 0, "Endurance": 1, "Esprit": 3, "Présence": 1 }, pv: 14,
+      equipement: { arme_principale: { nom: "Bâton-lanterne", note: "1d6, éclaire" },
+                    armure: { nom: "Robe de voyage" },
+                    accessoire_1: { nom: "Prisme de quartz", note: "focalise la Lueur" } },
+      sac: [{ nom: "Grimoire usé", qte: 1, poids: 1 }, { nom: "Craie", qte: 3, poids: 0 }],
+      ressources: { "Lueur": 3, "Rations": 3, "Potions de soin": 1 }, or: 14,
+      pv_niveau: 3,
+      voies: [
+        { nom: "Solaire", ligne: "La lumière comme arme : flammes blanches et éblouissements.", bonus: { "Esprit": 1 }, ressource: { "Lueur": 1 },
+          talents: [ { nom: "Lance de lumière", desc: "Dépense 1 Lueur : un trait brûlant (2d8, double contre les morts)." },
+                     { nom: "Éclat aveuglant", desc: "Dépense 1 Lueur : aveugle tous les ennemis proches un instant." },
+                     { nom: "Midi intérieur", desc: "Une fois par jour, devient un soleil : les morts proches brûlent." } ] },
+        { nom: "Prisme", ligne: "Gardien : boucliers de lumière, protection, soins.", bonus: { "Endurance": 1 }, ressource: { "Lueur": 1 },
+          talents: [ { nom: "Égide", desc: "Dépense 1 Lueur : un bouclier de lumière absorbe le prochain coup." },
+                     { nom: "Lumière qui panse", desc: "Dépense 1 Lueur : soigne 1d8+Esprit PV." },
+                     { nom: "Sanctuaire", desc: "Une fois par jour, un cercle que les morts ne peuvent franchir." } ] },
+        { nom: "Oracle", ligne: "Lit les reflets de Solenne : visions, secrets, destin.", bonus: { "Présence": 1 }, ressource: { "Présages": 2 },
+          talents: [ { nom: "Présage", desc: "Dépense 1 Présage : relance un jet raté, le sien ou ce qu'il voit venir." },
+                     { nom: "Vision", desc: "Une fois par repos, pose une question au MJ sur un lieu ou une personne : réponse vraie mais imagée." },
+                     { nom: "Fil du destin", desc: "Une fois par jour, transforme un échec en réussite." } ] }
+      ] },
+    { nom: "Chantre", ligne: "Voix, lame fine et mémoire des légendes.",
+      caracs: { "Force": 0, "Agilité": 1, "Endurance": 1, "Esprit": 1, "Présence": 2 }, pv: 16,
+      equipement: { arme_principale: { nom: "Rapière", note: "1d6, précise" },
+                    armure: { nom: "Pourpoint de cuir", note: "armure légère" },
+                    accessoire_1: { nom: "Luth de voyage", note: "chants" } },
+      sac: [{ nom: "Recueil de ballades", qte: 1, poids: 1 }, { nom: "Vin épicé", qte: 1, poids: 1 }],
+      ressources: { "Inspiration": 2, "Rations": 3, "Potions de soin": 1 }, or: 18,
+      pv_niveau: 4,
+      voies: [
+        { nom: "Skalde", ligne: "Barde de guerre : chants de bataille au premier rang.", bonus: { "Force": 1 }, ressource: {},
+          talents: [ { nom: "Chant de guerre", desc: "Dépense 1 Inspiration : lui et ses alliés frappent plus fort pour un combat." },
+                     { nom: "Cri d'effroi", desc: "Fait fuir les ennemis faibles ou ébranle les forts." },
+                     { nom: "Hymne des Cinq", desc: "Une fois par jour, galvanise toute une foule ou une armée." } ] },
+        { nom: "Intrigant", ligne: "Diplomate, menteur, espion : les mots comme lames.", bonus: { "Présence": 1 }, ressource: {},
+          talents: [ { nom: "Langue d'argent", desc: "Dépense 1 Inspiration : transforme un refus en négociation." },
+                     { nom: "Réseau", desc: "Connaît quelqu'un dans chaque ville : informations, faveurs, prix réduits." },
+                     { nom: "Masques", desc: "Peut se faire passer pour presque n'importe qui le temps d'une scène." } ] },
+        { nom: "Chantre des morts", ligne: "Chante pour les âmes perdues ; les morts l'écoutent.", bonus: { "Esprit": 1 }, ressource: {},
+          talents: [ { nom: "Requiem", desc: "Dépense 1 Inspiration : apaise ou disperse les Cendreux proches." },
+                     { nom: "Voix d'outre-tombe", desc: "Interroge un mort, même ancien, le temps d'un couplet." },
+                     { nom: "Dernier refrain", desc: "Une fois par jour, renvoie un mort puissant vers Solenne." } ] }
+      ] }
+  ],
+
+  // Progression : l'XP est accordée par le MJ, les niveaux sont calculés par l'app.
+  // Au niveau `niveau_voie`, le héros choisit une voie de sa classe ; ses talents
+  // se débloquent aux niveaux listés. Aux niveaux pairs : +1 à une caractéristique.
+  progression: {
+    seuils_xp: [0, 5, 12, 21, 32, 45, 60, 78],   // XP pour atteindre les niveaux 1 à 8
+    niveau_voie: 3,
+    niveaux_talents: [3, 5, 7],
+    niveaux_carac: [2, 4, 6, 8],
+    carac_max: 5,
+    xp_guide: "1 XP : obstacle ou combat mineur. 2 XP : combat sérieux, quête secondaire, découverte importante. 4 XP : boss, étape majeure de la quête."
+  },
+
+  // Ressources qui se rechargent pleinement au repos (les autres se consomment).
+  ressources_rechargeables: ["Lueur", "Rage", "Serment", "Manœuvres", "Inspiration", "Présages"],
+
+  quete_principale: "Découvrir pourquoi les Cinq Braises s'éteignent, les rallumer et empêcher Vharos de se relever.",
+
+  actes: [
+    { n: 1, titre: "La Cendre qui tombe",
+      but: "Survivre à l'attaque de Hautegrève, comprendre que les Braises faiblissent, rejoindre Aurelle et l'Église de l'Aube." },
+    { n: 2, titre: "Les Cinq Braises",
+      but: "Gagner la confiance des peuples (Sylve d'Ambre, Kael-Durh, Brûlecœur, Pont des Âmes) et ranimer leurs Braises. Révélation : l'Héliarque Malvern est la Voix de Vharos, et la Braise de l'Aube d'Aurelle est un faux." },
+    { n: 3, titre: "Sous le Mont Cendral",
+      but: "Avec les Braises rallumées, descendre dans la Nécropole de Vharn, briser la Cour des Cendres et affronter Vharos avant l'Éclipse totale." }
+  ],
+
+  // Niveaux de menace : le fil rouge. L'app les affiche ; le MJ les fait monter.
+  menace: {
+    nom: "Éclipse",
+    paliers: [
+      "La cendre tombe sur le Nord ; les jours raccourcissent.",
+      "Les Cendreux attaquent les routes ; les villages se barricadent.",
+      "Les Chevaliers-Cendre marchent ; une ville tombe.",
+      "Solenne s'éteint à midi ; les Braises restantes vacillent.",
+      "Vharos se relève : l'Éclipse totale commence."
+    ]
+  },
+
+  pnj_cles: [
+    { nom: "Ysolde Ferrevive", ligne: "Chevalière de l'Aube déchue, main gauche brûlée, ironique, loyale jusqu'à l'os." },
+    { nom: "Hulda Cœur-d'Enclume", ligne: "Forgeronne durhaïm exilée, bourrue, honnête, vend des armes à prix juste et méprise les lâches." },
+    { nom: "Sëhir au masque d'argent", ligne: "Passeur korvide, parle en énigmes mais ne ment jamais ; sait où vont les âmes qui ne partent plus." },
+    { nom: "Héliarque Malvern", ligne: "Chef de l'Église de l'Aube, doux et charismatique. En secret : la Voix de Vharos (à révéler seulement à l'acte 2)." }
+  ],
+
+  lieux: [
+    { nom: "Hautegrève", ligne: "Bourg fortifié de la frontière nord, point de départ. Auberge « La Lanterne Basse » (3 po la nuit), forge, petit temple." },
+    { nom: "Aurelle, la Cité-Miroir", ligne: "Capitale aux toits de cuivre poli qui renvoient la lumière ; grand marché, cathédrale de l'Aube, quartier des Lanterniers." },
+    { nom: "La Sylve d'Ambre", ligne: "Forêt d'arbres-lanternes qui meurent dans l'ombre ; cité suspendue de Lith-Aëra, Braise d'Ambre au cœur de l'Arbre-Mère." },
+    { nom: "Kael-Durh", ligne: "Cité naine sous les Monts-Fournaise, portes scellées depuis la Chute ; forges du Feu Premier." },
+    { nom: "Brûlecœur", ligne: "Ville cendrine dans la plaine grise, bâtie en pierre noire ; marché de reliques, Braise Grise volée il y a un an." },
+    { nom: "Le Pont des Âmes", ligne: "Arche de pierre au-dessus d'un gouffre sans fond, sanctuaire korvide où les âmes s'amassent sans pouvoir passer." },
+    { nom: "Mont Cendral et Nécropole de Vharn", ligne: "Volcan éteint couronné de cendre ; sous lui, la nécropole-prison de Vharos. Lieu final." }
+  ],
+
+  bestiaire: [
+    "Cendreux : morts relevés par la cendre, lents, en meute (PV 5–8).",
+    "Loups-braise : bêtes aux yeux de charbon, rapides (PV 8–10).",
+    "Spectres de suie : ombres froides, craignent la lumière vive (PV 10).",
+    "Chevaliers-Cendre : élite en armure noire (PV 18–24).",
+    "Hérauts de Vharos — boss jalons : la Veuve de Suie (acte 1), le Forgeron Creux (acte 2), l'Héliarque Malvern démasqué (fin d'acte 2).",
+    "Vharos, le Roi-sous-Cendre : boss final (PV 60, plusieurs phases)."
+  ],
+
+  economie: "Prix indicatifs : nuit à l'auberge 3 po, repas 1 po, ration 1 po, potion de soin 15 po (rend 2d4+2 PV), flasque d'huile 2 po, arme courante 10–25 po, armure 30–80 po, objet rare 100 po et plus. Les Lanterniers rachètent le butin à moitié prix.",
+
+  ouverture: "Le héros arrive à Hautegrève au crépuscule, alors que la cendre tombe pour la première fois sur le bourg. La cloche sonne : quelque chose remonte de la route des morts."
+};
+
+/*__MOTEUR__*/
+</script>
+</body>
+</html>
