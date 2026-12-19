@@ -10,8 +10,8 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const source = scripts.at(-1).split("8. INTERFACE")[0].replace(/\/\*\s*=+\s*$/, "");
 const M = new Function("window", "crypto",
-  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES };`)({}, webcrypto);
-const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES } = M;
+  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES, STYLES, activer: (c) => { CAMPAGNE = c; } };`)({}, webcrypto);
+const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES, STYLES } = M;
 
 const partie = (heros, campagne = VALOMBRE, pub = "epique") => Etat.creer({ campagne, public: pub, heros });
 
@@ -147,4 +147,43 @@ test("secrets : validés, envoyés au MJ, absents de la vue joueur", () => {
   assert.ok(!JSON.stringify(MJ.etatPourMJ(e)).includes("SECRET-"));
   const r = Etat.appliquer(e, { acte: 2 }, "h1");
   assert.ok(r.effets.includes("Acte 2 : Deux"));
+});
+
+test("créer un monde : habillage des classes pour un style, mêmes règles", () => {
+  const c = Campagnes.valider({
+    titre: "Néon", styles: ["cyberpunk", "inconnu"], peuples: [{ nom: "Humain", bonus: { Force: 1, Esprit: 1 } }], lieux: [{ nom: "Bas-quartiers" }],
+    habillage: {
+      classes: [{ nom: "Mercenaire", equipement: { arme_principale: "Pistolet lourd" }, voies: [{ nom: "Cogneur", talents: [{ nom: "Surcharge", desc: "Dépense 1 Adrénaline : frappe plus fort." }] }, { nom: "Cogneur" }, {}] },
+                { nom: "Mercenaire" }],                                  // doublon : noms d'origine gardés
+      noms_ressources: { Rations: "Barres protéinées", Magie: "Batterie", Rage: "Adrénaline", Inconnu: "x" },
+      usages_caracs: { Esprit: "pirater, analyser" }
+    }
+  }, "epique");
+  assert.deepEqual(c.styles, ["cyberpunk"]);
+  assert.equal(c.archetypes.length, CLASSES_GENERIQUES.length);
+  assert.equal(c.archetypes[0].nom, CLASSES_GENERIQUES[0].nom);      // doublon de noms de classes → origine
+  assert.equal(c.archetypes[0].voies[0].nom, CLASSES_GENERIQUES[0].voies[0].nom); // doublon de voies → origine
+  assert.equal(c.archetypes[0].pv, CLASSES_GENERIQUES[0].pv);
+  assert.equal(c.archetypes[0].equipement.arme_principale.nom, "Pistolet lourd");
+  assert.equal(c.archetypes[0].equipement.arme_principale.note, CLASSES_GENERIQUES[0].equipement.arme_principale.note);
+  assert.ok("Batterie" in c.archetypes[2].ressources && !("Magie" in c.archetypes[2].ressources));
+  assert.ok(c.rechargeables.includes("Batterie") && c.rechargeables.includes("Adrénaline"));
+  assert.ok(!("Inconnu" in c.noms_ressources));
+
+  // Jouable : ressources rechargées au repos, rations renommées consommées au camp.
+  M.activer(c);
+  let e = Etat.creer({ campagne: c, public: "epique", heros: [{ nom: "Kei", peuple: "Humain", archetype: c.archetypes[2].nom }] });
+  assert.equal(e.heros[0].ressources_max.Batterie, 3);
+  e = Etat.appliquer(e, { ressources: { Batterie: -2 } }, "h1").etat;
+  const r = Etat.appliquer(e, { repos: "camp" }, "h1");
+  assert.equal(r.etat.heros[0].ressources.Batterie, 3);
+  assert.equal(r.etat.heros[0].ressources["Barres protéinées"], e.heros[0].ressources["Barres protéinées"] - 1);
+  assert.match(MJ.univers(), /pirater, analyser/);
+  M.activer(TITANS);
+});
+
+test("styles : chaque style a un identifiant unique et une description", () => {
+  assert.equal(new Set(STYLES.map((x) => x.id)).size, STYLES.length);
+  for (const x of STYLES) assert.ok(x.nom && x.desc && typeof x.habiller === "boolean" && typeof x.famille === "boolean");
+  assert.ok(STYLES.filter((x) => x.famille).length >= 6);
 });

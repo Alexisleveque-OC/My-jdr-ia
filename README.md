@@ -20,7 +20,7 @@ Une application de **jeu de rôle narratif** où **Claude est le meneur de jeu**
 - **Plusieurs façons de choisir l'univers** :
   - **Le Sommeil des Titans** : fantasy épique et vertigineuse. Les peuples vivent sur le dos de titans endormis, et une fièvre noire venue de l'Abîme est en train de les réveiller.
   - **Le Pays des Couleurs Perdues** : conte pour jouer avec un enfant. Une sorcière vexée vole les couleurs de la vallée.
-  - **Thème libre** : on décrit une idée (« des pirates dans le ciel ») et Claude génère un univers complet, avec son histoire, ses peuples, ses factions et une menace en cinq paliers.
+  - **Créer un monde** : on choisit un style (fantasy, dark fantasy, conte, mythologie, Asie légendaire, pirates, steampunk, western, science-fiction, space opera, cyberpunk, post-apocalyptique, horreur gothique), ou deux à mélanger, avec une idée en plus si on veut. Un bouton « Au hasard » tire le style pour soi. Claude invente alors un univers complet : histoire, peuples, factions et une menace en cinq paliers. Les styles trop sombres sont masqués pour le public famille.
 - **Deux publics** :
   - **Épique** : de vrais combats contre des forces du mal, et une menace qui monte.
   - **Famille** : ni mort, ni sang, ni rien d'effrayant. Les adversaires sont ensorcelés ou grognons et redeviennent gentils une fois vaincus. Un héros à 0 PV est seulement épuisé.
@@ -161,7 +161,7 @@ Il n'y a **jamais de relance automatique**.
 ## Créer son propre univers
 
 Trois possibilités :
-- utiliser le **thème libre** directement dans l'app ;
+- utiliser **Créer un monde** directement dans l'app ;
 - ajouter un objet campagne dans `index.html`, sur le modèle de `TITANS` ou `COULEURS` ;
 - placer cet objet dans `CAMPAGNES_INTEGREES`.
 
@@ -180,11 +180,17 @@ Les champs utiles :
 }
 ```
 
+### Un même moteur, habillé pour chaque genre
+
+Les règles ne changent jamais d'un monde à l'autre : quatre classes génériques, chacune avec trois voies de spécialisation, les mêmes caractéristiques et les mêmes ressources. Pour un style qui n'est pas de la fantasy (cyberpunk, western, space opera…), un second appel à Claude **habille** ces classes : il leur donne un nom, une description, un équipement et des talents dans le ton du genre, et renomme les ressources (par exemple des potions qui deviennent des médikits, ou la magie qui devient une énergie psi).
+
+`Campagnes.habiller` ne retient de cette réponse que du texte : les PV, les bonus, les notes d'équipement et les quantités restent ceux du moteur. Un nom en double ou une ressource inconnue est ignoré, et les ressources renommées restent rechargeables au repos. Si l'habillage échoue, le monde garde les classes génériques, avec un avertissement dans l'aperçu.
+
 ### Ne pas rejouer la même histoire
 
 La constante `DEJA_JOUE` liste les noms et les ressorts narratifs d'une campagne déjà jouée par le joueur (par exemple un artefact qui asservit son porteur, un roi corrompu puis racheté, ou un prêtre comploteur). Elle est transmise :
 - au MJ à chaque tour, avec la consigne de ne pas les réutiliser ;
-- au générateur de thème libre.
+- au générateur de mondes.
 
 Il suffit de compléter cette liste après chaque campagne. Valombre, le premier univers écrit, reste défini dans le code mais n'est plus proposé, car il recoupait trop cette campagne.
 

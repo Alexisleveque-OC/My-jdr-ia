@@ -108,6 +108,12 @@ body[data-public="famille"] .btn-principal { color: #2a1030; }
 .segmente button small { display: block; font-weight: 400; font-size: .72rem; color: var(--pale); }
 .segmente button[aria-checked="true"] { background: var(--carte2); box-shadow: inset 0 0 0 1px var(--accent); }
 .bloc-theme { margin-top: .8rem; display: grid; gap: .5rem; }
+.bloc-theme .label { margin: .4rem 0 0; }
+.puces-styles { display: flex; flex-wrap: wrap; gap: .4rem; }
+.puces-styles button { background: var(--carte); border: 1px solid var(--bord); border-radius: 999px; padding: .4rem .8rem; font: 600 .85rem var(--ui); color: var(--pale); }
+.puces-styles button[aria-pressed="true"] { border-color: var(--accent); color: var(--texte); background: var(--carte2); box-shadow: inset 0 0 0 1px var(--accent); }
+.ligne-boutons { display: flex; gap: .5rem; }
+.ligne-boutons .btn { flex: 1; }
 textarea, input[type="text"], select {
   width: 100%; background: var(--fond2); color: var(--texte); border: 1px solid var(--bord); border-radius: 12px;
   padding: .65rem .8rem; font: 17px/1.4 var(--corps);
@@ -357,9 +363,14 @@ dialog#modale::backdrop { background: #000000b0; backdrop-filter: blur(3px); }
       <h2 class="titre-section"><span class="num">1</span> L'univers</h2>
       <div id="choix-univers" class="cartes-choix"></div>
       <div id="bloc-theme" class="bloc-theme" hidden>
-        <label for="theme-libre" class="label">Décris ton thème</label>
-        <textarea id="theme-libre" rows="3" maxlength="500" placeholder="Ex. : des pirates dans le ciel, une école de magie sous la mer, des chevaliers-chats…"></textarea>
-        <button id="btn-generer" class="btn">Imaginer cet univers</button>
+        <div class="label">Style du monde <span class="discret">(un, ou deux à mélanger)</span></div>
+        <div id="choix-styles" class="puces-styles"></div>
+        <label for="theme-libre" class="label">Une idée en plus ? <span class="discret">(facultatif)</span></label>
+        <textarea id="theme-libre" rows="2" maxlength="500" placeholder="Ex. : une ville bâtie sur un ver géant, une rébellion de robots jardiniers…"></textarea>
+        <div class="ligne-boutons">
+          <button id="btn-hasard" class="btn" type="button">Au hasard</button>
+          <button id="btn-generer" class="btn btn-principal" type="button">Imaginer ce monde</button>
+        </div>
         <p id="theme-statut" class="petit pale" aria-live="polite"></p>
       </div>
       <div id="apercu-univers" class="apercu-univers"></div>
@@ -605,13 +616,32 @@ const DEJA_JOUE = {
   ]
 };
 
+// Styles d'univers proposés pour « Créer un monde » (1 ou 2, mélangeables).
+// `habiller` : les classes fantasy n'ont pas de sens dans ce style, Claude les
+// réécrit (noms, équipement, voies, ressources) en gardant les mêmes règles.
+const STYLES = [
+  { id: "fantasy", nom: "Fantasy", desc: "fantasy épique classique : royaumes, magie, créatures légendaires, quêtes héroïques", habiller: false, famille: true },
+  { id: "dark", nom: "Dark fantasy", desc: "dark fantasy : monde cruel et sombre, magie dangereuse, horreurs, héros abîmés mais debout", habiller: false, famille: false },
+  { id: "conte", nom: "Conte merveilleux", desc: "conte de fées : animaux qui parlent, forêts enchantées, magie douce et étonnante", habiller: false, famille: true },
+  { id: "mythes", nom: "Mythologie", desc: "mythes antiques : dieux capricieux, héros, monstres légendaires, oracles, temples", habiller: false, famille: true },
+  { id: "asie", nom: "Asie légendaire", desc: "Asie légendaire imaginaire : esprits, sabres, dragons célestes, montagnes sacrées, clans", habiller: false, famille: true },
+  { id: "pirates", nom: "Pirates", desc: "piraterie et océans : navires, îles inexplorées, trésors, tempêtes, monstres marins", habiller: true, famille: true },
+  { id: "steampunk", nom: "Steampunk", desc: "steampunk : vapeur, engrenages, dirigeables, inventeurs, cités industrielles victoriennes", habiller: true, famille: true },
+  { id: "western", nom: "Western", desc: "western : frontière sauvage, villes poussiéreuses, chemins de fer, hors-la-loi, duels", habiller: true, famille: true },
+  { id: "scifi", nom: "Science-fiction", desc: "science-fiction : technologie avancée, intelligences artificielles, colonies, mystères scientifiques", habiller: true, famille: true },
+  { id: "spaceopera", nom: "Space opera", desc: "space opera : empires galactiques, vaisseaux, planètes exotiques, espèces extraterrestres", habiller: true, famille: true },
+  { id: "cyberpunk", nom: "Cyberpunk", desc: "cyberpunk : mégapoles néon, corporations toutes-puissantes, implants, hackers, rues dangereuses", habiller: true, famille: false },
+  { id: "postapo", nom: "Post-apocalyptique", desc: "post-apocalypse : ruines d'un monde ancien, survie, communautés, mutations, ressources rares", habiller: true, famille: false },
+  { id: "horreur", nom: "Horreur gothique", desc: "horreur gothique : manoirs, malédictions, créatures de la nuit, brume et secrets", habiller: false, famille: false }
+];
+
 /* =====================================================================
    1. CAMPAGNES — les univers, et seulement les univers.
    Une campagne décrit un monde : cadre, ton, peuples, quête, actes,
    menace, PNJ, lieux, bestiaire. Elle peut fournir ses propres classes
    (archetypes) ; sinon le moteur utilise CLASSES_GENERIQUES.
    Ajouter un objet ici suffit pour proposer un nouvel univers ; le
-   « thème libre » en génère un à la volée avec Claude.
+   « Créer un monde » en génère un à la volée avec Claude.
    ===================================================================== */
 const VALOMBRE = {
   id: "cendres-de-valombre",
@@ -992,7 +1022,7 @@ Mais la sorcière Grisaille, vexée de n'avoir jamais été invitée à la Grand
 // proposé : il recoupait trop une campagne déjà jouée (voir DEJA_JOUE).
 const CAMPAGNES_INTEGREES = [TITANS, COULEURS];
 
-// La campagne de la partie en cours (intégrée ou générée par le thème libre).
+// La campagne de la partie en cours (intégrée ou générée par « Créer un monde »).
 let CAMPAGNE = VALOMBRE;
 const classesDe = (c) => c.archetypes || CLASSES_GENERIQUES;
 
@@ -1025,6 +1055,10 @@ function capacite(nom) {
 }
 
 const CARACS = CARACTERISTIQUES.map((c) => c.nom);
+// Noms et usages qui peuvent être « habillés » par la campagne (ex. Magie → Batterie).
+const nomRessource = (generique) => CAMPAGNE?.noms_ressources?.[generique] || generique;
+const rechargeables = () => CAMPAGNE?.rechargeables || RESSOURCES_RECHARGEABLES;
+const usageCarac = (c) => CAMPAGNE?.usages_caracs?.[c] || CARACTERISTIQUES.find((x) => x.nom === c)?.usage || "";
 const P = PROGRESSION;
 const nomCarac = (s) => CARACS.find((c) => norm(c) === norm(s)) || null;
 
@@ -1038,6 +1072,41 @@ const Campagnes = {
     return CAMPAGNES_INTEGREES.find((c) => c.id === etat.campagne_id) || VALOMBRE;
   },
   activer(etat) { CAMPAGNE = Campagnes.dePartie(etat); return CAMPAGNE; },
+
+  // Réécrit les classes génériques avec l'habillage généré pour un style
+  // (noms, équipement, voies, talents, ressources). Les règles ne changent pas.
+  habiller(h) {
+    if (!h || !Array.isArray(h.classes)) return null;
+    const toutes = [...new Set(CLASSES_GENERIQUES.flatMap((g) => [...Object.keys(g.ressources), ...g.voies.flatMap((v) => Object.keys(v.ressource || {}))]))];
+    const noms = {};
+    for (const [k, v] of Object.entries(h.noms_ressources || {})) {
+      const n = texte(v, 30);
+      if (toutes.includes(k) && n && !Object.values(noms).some((x) => norm(x) === norm(n))) noms[k] = n;
+    }
+    const Rn = (k) => noms[k] || k;
+    const archetypes = CLASSES_GENERIQUES.map((g, i) => {
+      const c = h.classes[i] || {}, out = clone(g);
+      out.nom = texte(c.nom, 30) || g.nom;
+      out.ligne = texte(c.ligne, 200) || g.ligne;
+      for (const slot of Object.keys(out.equipement)) { const n = texte(c.equipement?.[slot], 50); if (n) out.equipement[slot].nom = n; }
+      out.sac.forEach((o, j) => { const n = texte(c.sac?.[j], 50); if (n) o.nom = n; });
+      out.ressources = Object.fromEntries(Object.entries(g.ressources).map(([k, v]) => [Rn(k), v]));
+      out.voies = g.voies.map((v, j) => {
+        const cv = c.voies?.[j] || {};
+        return {
+          ...clone(v), nom: texte(cv.nom, 40) || v.nom, ligne: texte(cv.ligne, 200) || v.ligne,
+          ressource: Object.fromEntries(Object.entries(v.ressource || {}).map(([k, n]) => [Rn(k), n])),
+          talents: v.talents.map((t, k) => ({ nom: texte(cv.talents?.[k]?.nom, 50) || t.nom, desc: texte(cv.talents?.[k]?.desc, 220) || t.desc }))
+        };
+      });
+      if (new Set(out.voies.map((v) => norm(v.nom))).size < 3) out.voies.forEach((v, j) => { v.nom = g.voies[j].nom; });
+      return out;
+    });
+    if (new Set(archetypes.map((a) => norm(a.nom))).size < archetypes.length) archetypes.forEach((a, i) => { a.nom = CLASSES_GENERIQUES[i].nom; });
+    const usages = {};
+    for (const c of CARACS) { const u = texte(h.usages_caracs?.[c], 120); if (u) usages[c] = u; }
+    return { archetypes, noms_ressources: noms, usages_caracs: usages, rechargeables: RESSOURCES_RECHARGEABLES.map(Rn) };
+  },
 
   // Valide les secrets d'une partie (générés en caché au lancement).
   // Seuls les titres des actes sont montrés au joueur ; tout le reste ne va qu'au MJ.
@@ -1104,7 +1173,10 @@ const Campagnes = {
       bestiaire: L(o?.bestiaire, 8, 200),
       economie: texte(o?.economie, 400) || "Prix habituels d'un monde médiéval-fantastique.",
       objectif_initial: texte(o?.objectif_initial, 200) || "Découvrir ce qui se passe.",
-      ouverture: texte(o?.ouverture, 400) || "L'aventure commence."
+      ouverture: texte(o?.ouverture, 400) || "L'aventure commence.",
+      styles: (Array.isArray(o?.styles) ? o.styles : []).filter((x) => STYLES.some((st) => st.id === x)).slice(0, 2),
+      habillage: o?.habillage && typeof o.habillage === "object" ? o.habillage : null,
+      ...(Campagnes.habiller(o?.habillage) || {})
     };
   }
 };
@@ -1149,7 +1221,7 @@ const Etat = {
     const pv = a.pv + Math.max(0, caracs["Endurance"] || 0);
     const ressources = clone(a.ressources);
     const ressources_max = {};
-    for (const r of RESSOURCES_RECHARGEABLES) if (r in ressources) ressources_max[r] = ressources[r];
+    for (const r of rechargeables()) if (r in ressources) ressources_max[r] = ressources[r];
     const equipement = {};
     for (const e of EMPLACEMENTS) equipement[e.id] = a.equipement[e.id] ? { ...clone(a.equipement[e.id]), emplacement: e.type } : null;
     return {
@@ -1296,7 +1368,7 @@ const Etat = {
           h.pv = h.pv_max;
           Object.assign(h.ressources, h.ressources_max);
         } else if (type === "camp") {
-          const ration = Object.keys(h.ressources).find((r) => norm(r) === "rations");
+          const ration = Object.keys(h.ressources).find((r) => norm(r) === norm(nomRessource("Rations")));
           if (ration && h.ressources[ration] > 0) {
             h.ressources[ration] -= 1;
             h.pv = Math.min(h.pv_max, h.pv + Math.ceil(h.pv_max / 2));
@@ -1759,7 +1831,7 @@ const MJ = {
       C.histoire?.length ? `Histoire : ${C.histoire.join(" ")}` : "",
       C.factions?.length ? `Factions : ${C.factions.map((f) => `${f.nom} (${f.ligne})`).join(" ; ")}` : "",
       `Peuples : ${C.peuples.map((p) => `${p.nom} — ${p.ligne}`).join(" ")}`,
-      `Caractéristiques : ${CARACTERISTIQUES.map((c) => `${c.nom} (${c.usage})`).join(", ")}.`,
+      `Caractéristiques : ${CARACS.map((c) => `${c} (${usageCarac(c)})`).join(", ")}.`,
       `Quête principale : ${C.quete_principale}`,
       `Menace « ${C.menace.nom} », paliers : ${C.menace.paliers.map((p, i) => `${i + 1}) ${p}`).join(" ")}`,
       C.pnj_cles?.length ? `PNJ clés : ${C.pnj_cles.map((p) => `${p.nom} : ${p.ligne}`).join(" ")}` : "",
@@ -1913,29 +1985,74 @@ Réponds uniquement avec un objet JSON :
     return texte(res?.text, 800);
   },
 
-  // Thème libre : Claude invente un univers (texte seulement ; règles et classes restent celles du moteur).
-  async genererCampagne(theme, pub) {
+  // « Créer un monde » : Claude invente un univers public dans le ou les styles
+  // choisis, puis, si le style l'exige, habille les classes. Aucun secret ici.
+  async genererCampagne({ styles = [], idee = "", public: pub }, onEtape = () => {}) {
     if (!this.sample) throw { code: "not_granted" };
     const famille = pub === "famille";
-    const prompt = `Invente l'univers d'une campagne de jeu de rôle en français à partir de ce thème : « ${texte(theme, 500)} ».
-Public : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence, des adversaires ensorcelés ou grognons qui deviennent amis une fois vaincus" : "adulte — épique, une vraie menace et des forces du mal à combattre sans dilemme moral"}.
+    const st = styles.map((id) => STYLES.find((x) => x.id === id)).filter(Boolean);
+    const style = st.length > 1
+      ? `un MÉLANGE cohérent de ${st.map((x) => x.desc).join(" ET de ")} (les deux doivent se sentir à chaque scène)`
+      : st.length ? st[0].desc : "le style que tu juges le plus inspirant";
+    onEtape("Claude imagine ton monde…");
+    const prompt = `Invente l'univers d'une campagne de jeu de rôle en français.
+Style : ${style}.${idee ? `\nIdée du joueur : « ${texte(idee, 500)} ».` : ""}
+Public : ${famille ? "FAMILLE — un enfant joue : merveilleux, humour, aucune mort ni violence, des adversaires ensorcelés, déréglés ou grognons qui deviennent amis une fois vaincus" : "adulte — épique, une vraie menace et des forces du mal à combattre sans dilemme moral"}.
 N'utilise aucun de ces noms déjà joués : ${DEJA_JOUE.noms.join(", ")}. Évite ces ressorts déjà exploités : ${DEJA_JOUE.ressorts.join(" ; ")}.
-L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples variés, des factions, une menace qui monte en 5 paliers.
+L'univers doit être original, cohérent, avec de la profondeur : une histoire, des peuples ou espèces variés, des factions, une menace qui monte en 5 paliers.
 Le joueur va LIRE cet univers : n'y mets aucun secret, aucun traître, aucune révélation, aucun boss caché. Seulement ce que tout habitant sait. L'intrigue secrète sera inventée à part.
 Réponds uniquement avec un objet JSON de cette forme :
 {"titre": "...", "sous_titre": "une phrase", "monnaie": "nom court",
  "cadre": "2 paragraphes", "ton": "1 phrase", "histoire": ["4 étapes de l'histoire du monde"],
  "factions": [{"nom": "...", "ligne": "..."}] (3),
- "peuples": [{"nom": "...", "ligne": "description", "trait": "capacité narrative", "bonus": {"<carac>": 1, "<autre carac>": 1}}] (5 peuples jouables ; caracs parmi ${CARACS.join(", ")}),
+ "peuples": [{"nom": "...", "ligne": "description", "trait": "capacité narrative", "bonus": {"<carac>": 1, "<autre carac>": 1}}] (5 peuples ou origines jouables ; caracs parmi ${CARACS.join(", ")}),
  "quete_principale": "ce que les héros savent devoir accomplir",
  "menace": {"nom": "un mot", "paliers": ["5 paliers, du plus faible au plus fort"]},
- "pnj_cles": [{"nom": "...", "ligne": "apparence + trait, sans secret"}] (3 ou 4), "lieux": [{"nom": "...", "ligne": "..."}] (6 lieux connus de tous, le premier est le point de départ avec une auberge),
- "bestiaire": ["4 ou 5 adversaires courants avec PV indicatifs, sans boss"], "economie": "prix indicatifs",
+ "pnj_cles": [{"nom": "...", "ligne": "apparence + trait, sans secret"}] (3 ou 4), "lieux": [{"nom": "...", "ligne": "..."}] (6 lieux connus de tous, le premier est le point de départ avec un endroit où dormir contre paiement),
+ "bestiaire": ["4 ou 5 adversaires courants avec PV indicatifs, sans boss"], "economie": "prix indicatifs (nuit, repas, soin, équipement)",
  "objectif_initial": "...", "ouverture": "la scène d'ouverture en 2 phrases"}`;
     const obj = await this.sample.json(prompt, { modelTier: "complex", cache: false });
-    const c = Campagnes.valider(obj, pub);
-    c.id = "libre-" + Date.now().toString(36);
+    let c = Campagnes.valider({ ...obj, styles }, pub);
+
+    if (st.some((x) => x.habiller)) {
+      onEtape(`Claude adapte les classes à « ${c.titre} »…`);
+      try {
+        const habillage = await this.sample.json(this.promptHabillage(c, style), { modelTier: "complex", cache: false });
+        c = Campagnes.valider({ ...c, habillage }, pub);
+      } catch (e) {
+        if (e?.code === "not_granted" || e?.code === "rate_limited") throw e;
+        c.avertissement = "Les classes n'ont pas pu être adaptées : les classes fantasy sont gardées.";
+      }
+    }
+    c.id = "monde-" + Date.now().toString(36);
     return c;
+  },
+
+  promptHabillage(c, style) {
+    const origine = {
+      classes: CLASSES_GENERIQUES.map((g) => ({
+        nom: g.nom, ligne: g.ligne,
+        equipement: Object.fromEntries(Object.entries(g.equipement).map(([k, o]) => [k, `${o.nom}${o.note ? " (" + o.note + ")" : ""}`])),
+        sac: g.sac.map((o) => o.nom),
+        voies: g.voies.map((v) => ({ nom: v.nom, ligne: v.ligne, talents: v.talents }))
+      })),
+      ressources: [...new Set(CLASSES_GENERIQUES.flatMap((g) => [...Object.keys(g.ressources), ...g.voies.flatMap((v) => Object.keys(v.ressource || {}))]))]
+    };
+    return `Adapte les classes d'un jeu de rôle à cet univers, en français.
+UNIVERS : ${c.titre} — ${c.cadre}
+Style : ${style}.
+
+Voici les 4 classes d'origine (fantasy), avec leurs voies de spécialisation et leurs talents, et la liste des ressources :
+${JSON.stringify(origine)}
+
+Pour chaque classe, DANS LE MÊME ORDRE : donne un nom et une description qui collent à l'univers, renomme l'équipement de chaque emplacement et les objets du sac, et réécris les 3 voies et leurs 3 talents dans le style de l'univers.
+Règles strictes : garde le même rôle de jeu (combattant, éclaireur, spécialiste du pouvoir ou de la technologie, beau parleur), le même nombre de voies et de talents, et le MÊME EFFET de jeu pour chaque talent (même coût, même portée, mêmes dés). Seuls les noms et l'habillage changent.
+Renomme aussi chaque ressource (par exemple « Magie » peut devenir une énergie, une batterie ou un don selon l'univers ; « Potions de soin » un remède adapté), et utilise ces nouveaux noms dans les descriptions des talents.
+Décris enfin à quoi sert chaque caractéristique dans cet univers.
+Réponds uniquement avec un objet JSON :
+{"classes": [{"nom": "...", "ligne": "...", "equipement": {"<emplacement>": "nom"}, "sac": ["nom"], "voies": [{"nom": "...", "ligne": "...", "talents": [{"nom": "...", "desc": "..."}]}]}] (4),
+ "noms_ressources": {"<nom d'origine>": "nouveau nom"},
+ "usages_caracs": {${CARACS.map((x) => `"${x}": "..."`).join(", ")}}}`;
   },
 
   // Extrait le champ "narration" d'un JSON en cours de streaming.
@@ -2075,9 +2192,10 @@ const Voix = {
 /* ---------------- Création de partie ---------------- */
 const Creation = {
   univers: CAMPAGNES_INTEGREES[0].id,     // id intégré, ou "libre"
-  genere: null,             // campagne générée (thème libre)
+  genere: null,             // campagne générée (« Créer un monde »)
   public: "epique",
   nombre: 1,
+  styles: [],
   heros: [{ nom: "", peuple: "", archetype: "" }, { nom: "", peuple: "", archetype: "" }],
 
   campagne() {
@@ -2086,7 +2204,7 @@ const Creation = {
   },
 
   ouvrir() {
-    this.univers = CAMPAGNES_INTEGREES[0].id; this.genere = null; this.public = "epique"; this.nombre = 1;
+    this.univers = CAMPAGNES_INTEGREES[0].id; this.genere = null; this.public = "epique"; this.nombre = 1; this.styles = [];
     this.heros = [{ nom: "", peuple: "", archetype: "" }, { nom: "", peuple: "", archetype: "" }];
     $("#theme-libre").value = ""; $("#theme-statut").textContent = ""; $("#creation-statut").textContent = "";
     this.rendre();
@@ -2102,15 +2220,26 @@ const Creation = {
         el("strong", { text: c.titre }), el("span", { text: c.sous_titre })));
     }
     zone.append(el("button", { class: "carte-choix", role: "radio", "aria-checked": String(this.univers === "libre"), onclick: () => this.choisirUnivers("libre") },
-      el("strong", { text: "Thème libre" }), el("span", { text: MJ.sample || !MJ.pret ? "Décris une idée, Claude imagine le monde." : "Indisponible : Claude n'est pas accessible ici." })));
+      el("strong", { text: this.genere ? `Créer un monde · ${this.genere.titre}` : "Créer un monde" }),
+      el("span", { text: MJ.sample || !MJ.pret ? "Choisis un style (sci-fi, western, cyberpunk…), le MJ imagine le monde." : "Indisponible : Claude n'est pas accessible ici." })));
     $("#bloc-theme").hidden = this.univers !== "libre";
+    // Styles : ceux qui ne conviennent pas au public famille sont masqués.
+    const puces = vider($("#choix-styles"));
+    this.styles = this.styles.filter((id) => this.public !== "famille" || STYLES.find((x) => x.id === id).famille);
+    for (const st of STYLES) {
+      if (this.public === "famille" && !st.famille) continue;
+      puces.append(el("button", { type: "button", "aria-pressed": String(this.styles.includes(st.id)), text: st.nom, onclick: () => this.basculerStyle(st.id) }));
+    }
 
     const c = this.campagne();
     const apercu = vider($("#apercu-univers"));
     if (c) {
       apercu.append(el("details", {}, el("summary", { text: `L'univers : ${c.titre}` }),
+        c.sous_titre ? el("p", { class: "pale", text: c.sous_titre }) : null,
         el("p", { text: c.cadre }),
-        el("p", { class: "pale", text: "Peuples : " + c.peuples.map((p) => p.nom).join(", ") })));
+        el("p", { class: "pale", text: "Peuples : " + c.peuples.map((p) => p.nom).join(", ") }),
+        el("p", { class: "pale", text: "Classes : " + classesDe(c).map((a) => a.nom).join(", ") }),
+        c.avertissement ? el("p", { class: "petit discret", text: c.avertissement }) : null));
     }
     for (const b of document.querySelectorAll("#choix-public button")) b.setAttribute("aria-checked", String(b.dataset.public === this.public));
     for (const b of document.querySelectorAll("#choix-nombre button")) b.setAttribute("aria-checked", String(Number(b.dataset.n) === this.nombre));
@@ -2162,19 +2291,35 @@ const Creation = {
     this.rendre();
   },
 
+  basculerStyle(id) {
+    if (this.styles.includes(id)) this.styles = this.styles.filter((x) => x !== id);
+    else this.styles = [...this.styles, id].slice(-2);   // au plus 2 : le plus ancien sort
+    this.rendre();
+  },
+
+  hasard() {
+    const dispo = STYLES.filter((x) => this.public !== "famille" || x.famille);
+    const melange = Math.random() < 0.4;
+    const a = dispo[Math.floor(Math.random() * dispo.length)];
+    let b = dispo[Math.floor(Math.random() * dispo.length)];
+    this.styles = melange && b.id !== a.id ? [a.id, b.id] : [a.id];
+    this.rendre();
+    this.generer();
+  },
+
   async generer() {
-    const theme = $("#theme-libre").value.trim();
-    if (!theme) { $("#theme-statut").textContent = "Écris d'abord une idée de thème."; return; }
+    const idee = $("#theme-libre").value.trim();
+    if (!this.styles.length && !idee) { $("#theme-statut").textContent = "Choisis au moins un style, ou écris une idée."; return; }
     if (!MJ.sample) return;
-    const btn = $("#btn-generer");
-    btn.disabled = true;
-    $("#theme-statut").textContent = "Claude imagine ton univers… (quelques secondes)";
+    const boutons = [$("#btn-generer"), $("#btn-hasard")];
+    boutons.forEach((x) => { x.disabled = true; });
+    $("#btn-commencer").disabled = true;
     try {
-      this.genere = await MJ.genererCampagne(theme, this.public);
-      $("#theme-statut").textContent = `Univers prêt : ${this.genere.titre}.`;
+      this.genere = await MJ.genererCampagne({ styles: this.styles, idee, public: this.public }, (t) => { $("#theme-statut").textContent = t; });
+      $("#theme-statut").textContent = `Monde prêt : ${this.genere.titre}. Ouvre l'aperçu ci-dessous pour le découvrir.`;
     } catch (e) {
       $("#theme-statut").textContent = messageErreurMJ(e) + " Tu peux réessayer.";
-    } finally { btn.disabled = false; this.rendre(); }
+    } finally { boutons.forEach((x) => { x.disabled = false; }); this.rendre(); }
   },
 
   async commencer() {
@@ -2658,7 +2803,7 @@ const UI = {
     p.append(el("div", { class: "carte" }, el("h2", { text: "Caractéristiques" }),
       el("div", { class: "grille-caracs" }, CARACS.map((c) => {
         const tot = Etat.modificateur(h, c), b = tot - h.caracs[c];
-        return el("div", { class: "carac", title: CARACTERISTIQUES.find((x) => x.nom === c).usage },
+        return el("div", { class: "carac", title: usageCarac(c) },
           el("span", { class: "val", text: signe(tot) }), el("span", { class: "nom", text: c }),
           el("span", { class: "detail", text: b ? `dont ${signe(b)} objet` : "" }));
       }))));
@@ -2667,11 +2812,11 @@ const UI = {
       el("div", { class: "ligne-stat" }, el("span", { text: `Or (commun)` }), el("span", { class: "or-ligne", text: `${e.or} ${CAMPAGNE.monnaie}` })));
     for (const [nom, val] of Object.entries(h.ressources)) {
       const max = h.ressources_max[nom];
-      const utilisable = /potion|ration/i.test(nom) && val > 0;
+      const utilisable = [nomRessource("Potions de soin"), nomRessource("Rations")].includes(nom) && val > 0;
       res.append(el("div", { class: "ligne-stat" },
         el("span", { text: nom }),
         el("span", { class: "boutons" }, el("span", { class: "v", text: max != null ? `${val}/${max}` : String(val) }),
-          utilisable ? el("button", { class: "btn-mini", text: "Utiliser", onclick: () => Jeu.prefill(`${h.nom} ${/potion/i.test(nom) ? "boit une potion de soin" : "mange une ration"}.`) }) : null)));
+          utilisable ? el("button", { class: "btn-mini", text: "Utiliser", onclick: () => Jeu.prefill(`${h.nom} utilise : ${nom}.`) }) : null)));
     }
     p.append(res);
 
@@ -2731,7 +2876,7 @@ const UI = {
         el("div", { class: "choix-voie" }, CARACS.map((c) =>
           el("button", { class: "carte-choix", disabled: h.caracs[c] >= P.carac_max, onclick: () => { Modale.fermer(); Jeu.appliquerLocal(Etat.choisirCarac(Jeu.etat, h.id, c)); } },
             el("strong", { text: `${c} ${signe(h.caracs[c])} → ${signe(h.caracs[c] + 1)}` }),
-            el("span", { text: CARACTERISTIQUES.find((x) => x.nom === c).usage })))));
+            el("span", { text: usageCarac(c) })))));
     }
   },
 
@@ -2808,10 +2953,14 @@ function brancher() {
   $("#btn-nouvelle").addEventListener("click", () => Creation.ouvrir());
   $("#btn-creation-retour").addEventListener("click", () => Accueil.ouvrir());
   $("#btn-generer").addEventListener("click", () => Creation.generer());
+  $("#btn-hasard").addEventListener("click", () => Creation.hasard());
   $("#btn-commencer").addEventListener("click", () => Creation.commencer());
   for (const b of document.querySelectorAll("#choix-public button")) b.addEventListener("click", () => {
     Creation.public = b.dataset.public;
-    if (Creation.genere) Creation.genere.public = Creation.public;
+    if (Creation.genere && Creation.genere.public !== Creation.public) {
+      Creation.genere = null;
+      $("#theme-statut").textContent = "Le public a changé : imagine à nouveau le monde.";
+    }
     Creation.rendre();
   });
   for (const b of document.querySelectorAll("#choix-nombre button")) b.addEventListener("click", () => { Creation.nombre = Number(b.dataset.n); Creation.rendre(); });

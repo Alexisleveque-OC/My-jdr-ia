@@ -179,6 +179,17 @@
         fil_personnel: "SECRET-MOCK fil", fin: "SECRET-MOCK fin"
       };
     }
+    if (/Adapte les classes/.test(prompt)) {
+      return {
+        classes: [
+          { nom: "Soldat", ligne: "Vétéran blindé des guerres orbitales.", equipement: { arme_principale: "Fusil à plasma", arme_secondaire: "Bouclier cinétique", armure: "Armure de combat" }, sac: ["Câble"],
+            voies: [{ nom: "Berserker", ligne: "Stimulants de combat.", talents: [{ nom: "Surcharge", desc: "Dépense 1 Adrénaline : frappe plus fort tout un combat." }] }, { nom: "Gardien", ligne: "Protège l'équipage." }, { nom: "Tacticien", ligne: "Manœuvres précises." }] },
+          { nom: "Éclaireur", ligne: "Pilote et pisteur." }, { nom: "Technomancien", ligne: "Pirate les machines et l'esprit." }, { nom: "Négociateur", ligne: "Voix et charisme." }
+        ],
+        noms_ressources: { "Rations": "Rations lyophilisées", "Potions de soin": "Médikits", "Magie": "Énergie psi", "Rage": "Adrénaline", "Flèches": "Cellules" },
+        usages_caracs: { "Esprit": "pirater, analyser, pouvoirs psi" }
+      };
+    }
     return {
       titre: "Les Brumes de l'Archipel", sous_titre: "(univers fictif du mock)", monnaie: "perles",
       cadre: "Un archipel de mille îles flottantes reliées par des ponts de corde et des baleines volantes.\n\nDepuis peu, une brume violette avale les îles une à une.",
