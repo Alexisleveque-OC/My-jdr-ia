@@ -21,6 +21,8 @@ Une application de **jeu de rôle narratif** où **Claude est le meneur de jeu**
   - **Le Sommeil des Titans** : fantasy épique et vertigineuse. Les peuples vivent sur le dos de titans endormis, et une fièvre noire venue de l'Abîme est en train de les réveiller.
   - **Le Pays des Couleurs Perdues** : conte pour jouer avec un enfant. Une sorcière vexée vole les couleurs de la vallée.
   - **Créer un monde** : on choisit un style (fantasy, dark fantasy, conte, mythologie, Asie légendaire, pirates, steampunk, western, science-fiction, space opera, cyberpunk, post-apocalyptique, horreur gothique), ou deux à mélanger, avec une idée en plus si on veut. Un bouton « Au hasard » tire le style pour soi. Claude invente alors un univers complet : histoire, peuples, factions et une menace en cinq paliers. Les styles trop sombres sont masqués pour le public famille.
+    Chaque monde inventé est **gardé** (collection `mondes`, un document par monde) : il reste proposé dans « Mes mondes » pour y revenir plus tard ou y lancer une autre partie, et peut être oublié d'un bouton. Les choix en cours sur l'écran de création sont aussi gardés dans le navigateur, au cas où la page se recharge.
+- **Nom au hasard** (🎲) : un nom qui colle à l'univers et au peuple choisi. Chaque univers fournit ses noms typiques par peuple (Claude les invente avec le monde) ; à défaut, des sonorités propres au style (western, cyberpunk, asie…). Les noms déjà joués sont exclus.
 - **Deux publics** :
   - **Épique** : de vrais combats contre des forces du mal, et une menace qui monte.
   - **Famille** : ni mort, ni sang, ni rien d'effrayant. Les adversaires sont ensorcelés ou grognons et redeviennent gentils une fois vaincus. Un héros à 0 PV est seulement épuisé.
@@ -242,7 +244,7 @@ node --test
    - `db` : les sauvegardes ;
    - `tts` : la voix, facultative ;
    - éventuellement `ui: { claims: "all" }`, pour masquer la barre de partage de la plateforme.
-3. Laisser l'artefact privé, ou restreindre l'accès aux sauvegardes au seul propriétaire. Par défaut, les personnes avec qui l'artefact est partagé peuvent lire les documents de la db. Une règle comme `{ path: "parties", read: "owner", write: "owner" }` évite cela.
+3. Laisser l'artefact privé, ou restreindre l'accès aux sauvegardes au seul propriétaire. Par défaut, les personnes avec qui l'artefact est partagé peuvent lire les documents de la db. Des règles comme `{ path: "parties", read: "owner", write: "owner" }` et la même pour `mondes` évitent cela.
 
 Les polices (Cinzel, EB Garamond) viennent de `cdn.jsdelivr.net`. À défaut, l'app utilise des polices serif du système.
 

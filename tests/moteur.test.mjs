@@ -10,7 +10,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const source = scripts.at(-1).split("8. INTERFACE")[0].replace(/\/\*\s*=+\s*$/, "");
 const M = new Function("window", "crypto",
-  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES, STYLES, activer: (c) => { CAMPAGNE = c; } };`)({}, webcrypto);
+  `${source}; return { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES, STYLES, Noms, DEJA_JOUE, activer: (c) => { CAMPAGNE = c; } };`)({}, webcrypto);
 const { Etat, Des, MJ, Campagnes, VALOMBRE, COULEURS, TITANS, CAMPAGNES_INTEGREES, CLASSES_GENERIQUES, STYLES } = M;
 
 const partie = (heros, campagne = VALOMBRE, pub = "epique") => Etat.creer({ campagne, public: pub, heros });
@@ -186,4 +186,18 @@ test("styles : chaque style a un identifiant unique et une description", () => {
   assert.equal(new Set(STYLES.map((x) => x.id)).size, STYLES.length);
   for (const x of STYLES) assert.ok(x.nom && x.desc && typeof x.habiller === "boolean" && typeof x.famille === "boolean");
   assert.ok(STYLES.filter((x) => x.famille).length >= 6);
+});
+
+test("noms au hasard : ceux de l'univers d'abord, jamais un nom déjà joué", () => {
+  const c = Campagnes.valider({ titre: "Test", peuples: [{ nom: "Gnome" }, { nom: "Elfe" }],
+    noms: { Gnome: ["Bibi", "Zut", 42, ""], Inconnu: ["X"] } }, "epique");
+  assert.deepEqual(c.noms, { Gnome: ["Bibi", "Zut"] });
+  for (let i = 0; i < 20; i++) assert.ok(["Bibi", "Zut"].includes(M.Noms.generer(c, [], "Gnome")));
+  assert.equal(M.Noms.generer(c, ["Bibi"], "Gnome"), "Zut");
+  // Peuple sans liste → noms des autres peuples ; liste épuisée → sonorités du style.
+  assert.ok(["Bibi", "Zut"].includes(M.Noms.generer(c, [], "Elfe")));
+  const sansNoms = Campagnes.valider({ titre: "Néon", styles: ["cyberpunk"], peuples: [{ nom: "Humain" }] }, "epique");
+  const interdits = new Set(M.DEJA_JOUE.noms);
+  for (let i = 0; i < 50; i++) { const n = M.Noms.generer(sansNoms, ["Bibi"]); assert.ok(n.length >= 3 && !interdits.has(n)); }
+  for (const camp of CAMPAGNES_INTEGREES) for (const p of camp.peuples) assert.ok(camp.noms[p.nom]?.length >= 6, camp.titre + " " + p.nom);
 });

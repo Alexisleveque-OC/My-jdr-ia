@@ -110,6 +110,10 @@ body[data-public="famille"] .btn-principal { color: #2a1030; }
 .segmente button[aria-checked="true"] { background: var(--carte2); box-shadow: inset 0 0 0 1px var(--accent); }
 .bloc-theme { margin-top: .8rem; display: grid; gap: .5rem; }
 .bloc-theme .label { margin: .4rem 0 0; }
+.ligne-nom { display: flex; gap: .4rem; align-items: stretch; }
+.ligne-nom input { flex: 1; }
+.btn-nom-hasard { flex: none; width: 48px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); font-size: 1.25rem; }
+.btn-nom-hasard:active { transform: scale(.94); }
 .puces-styles { display: flex; flex-wrap: wrap; gap: .4rem; }
 .puces-styles button { background: var(--carte); border: 1px solid var(--bord); border-radius: 999px; padding: .4rem .8rem; font: 600 .85rem var(--ui); color: var(--pale); }
 .puces-styles button[aria-pressed="true"] { border-color: var(--accent); color: var(--texte); background: var(--carte2); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -837,6 +841,14 @@ Depuis un an, les Braises faiblissent une à une. Les jours raccourcissent chaqu
 
 /* Univers épique : des civilisations accrochées au dos de titans endormis. */
 const TITANS = {
+  // Prénoms typiques de chaque peuple (pour le bouton « nom au hasard »).
+  noms: {
+    "Échinois": ["Tiago Corde-Fine", "Lisa Haute-Arche", "Bastien Nœud-Sec", "Noa Pont-Bas", "Fabio Trois-Câbles", "Inès Vire-Vent", "Matteo Long-Filin", "Clio Belle-Échelle"],
+    "Lichénide": ["Mousse-d'Aube", "Fougerel", "Sève-Lente", "Lierrine", "Écorce-Douce", "Rhizo", "Pollen", "Ronceline"],
+    "Brumelier": ["Ysao", "Vapeur", "Nimbe", "Ouatelle", "Sillage", "Embrun", "Halo", "Nébuline"],
+    "Ossarien": ["Krom Dur-d'Os", "Bolga", "Tarn Fémur", "Hroda", "Grisk", "Ossia", "Durn Côte-Large", "Makka"],
+    "Rêve-né": ["Somni", "Lunaire", "Éveil", "Murmure", "Songe-Bleu", "Pâle-Étoile", "Oniria", "Nuitée"]
+  },
   id: "sommeil-des-titans",
   public: "epique",
   titre: "Le Sommeil des Titans",
@@ -935,6 +947,14 @@ Ce printemps, des veines noires ont éclaté sous la peau des Titans. C'est la F
    violence : les adversaires sont ensorcelés ou grognons, et vaincus ils
    s'enfuient, s'endorment ou retrouvent leurs couleurs. */
 const COULEURS = {
+  noms: {
+    "Enfant de Bellevoie": ["Lou", "Jules", "Nina", "Tom", "Margot", "Léo", "Zélie", "Arthur"],
+    "Renardin": ["Roux-Malin", "Filou", "Gribouille", "Pétille", "Fripon", "Mandarine"],
+    "Ourson des Collines": ["Bourru", "Miellou", "Gros-Câlin", "Myrtille", "Pataud", "Noisette"],
+    "Lutin des Lanternes": ["Lumignon", "Étincelle", "Pic-Lueur", "Bougie", "Flammèche", "Luciole"],
+    "Fée-Libellule": ["Azurine", "Rosée", "Irisée", "Clochette", "Pétale", "Libelle"],
+    "Brouillard": ["Ouate", "Nuageon", "Frimas", "Moutonnet", "Doux-Gris", "Vaporine"]
+  },
   id: "pays-des-couleurs-perdues",
   public: "famille",
   titre: "Le Pays des Couleurs Perdues",
@@ -1140,6 +1160,17 @@ const Campagnes = {
 
   // Valide et complète un univers produit par Claude. Ne garde que des
   // champs texte bornés ; classes et règles restent celles du moteur.
+  // Noms typiques par peuple : { "<peuple>": [noms] }, seulement pour des peuples existants.
+  validerNoms(v, peuples) {
+    if (!v || typeof v !== "object") return null;
+    const r = {};
+    for (const p of peuples) {
+      const liste = (Array.isArray(v[p.nom]) ? v[p.nom] : []).map((x) => texte(x, 30)).filter((x) => x.length >= 2).slice(0, 12);
+      if (liste.length) r[p.nom] = [...new Set(liste)];
+    }
+    return Object.keys(r).length ? r : null;
+  },
+
   valider(o, publicCible) {
     const L = (v, n, max = 300) => (Array.isArray(v) ? v : []).map((x) => texte(x, max)).filter(Boolean).slice(0, n);
     const nomLigne = (v, n) => (Array.isArray(v) ? v : []).map((x) => ({ nom: texte(x?.nom, 60), ligne: texte(x?.ligne, 300) })).filter((x) => x.nom).slice(0, n);
@@ -1177,6 +1208,7 @@ const Campagnes = {
       ouverture: texte(o?.ouverture, 400) || "L'aventure commence.",
       styles: (Array.isArray(o?.styles) ? o.styles : []).filter((x) => STYLES.some((st) => st.id === x)).slice(0, 2),
       habillage: o?.habillage && typeof o.habillage === "object" ? o.habillage : null,
+      noms: Campagnes.validerNoms(o?.noms, peuples),
       ...(Campagnes.habiller(o?.habillage) || {})
     };
   }
@@ -1660,7 +1692,7 @@ const DELAI_DB = 10000;
 const Stockage = {
   db: null,
   partieId: null,
-  memoire: { parties: {}, journaux: {} },
+  memoire: { parties: {}, journaux: {}, mondes: {} },
   file: Promise.resolve(),
   onErreur: () => {},
 
@@ -1737,6 +1769,23 @@ const Stockage = {
     await this.sauverEtat(etat);
     return this.partieId;
   },
+  // Mondes inventés avec « Créer un monde » : un document par monde, gardés
+  // pour pouvoir les rejouer ou y revenir plus tard.
+  async listerMondes() {
+    if (!this.db) return Object.values(this.memoire.mondes).sort((a, b) => b.cree - a.cree);
+    const snap = await avecDelai(this.db.collection("mondes").orderBy("cree", "desc").limit(20).get(), DELAI_DB);
+    return snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }));
+  },
+  sauverMonde(c) {
+    const doc = { campagne: clone(c), public: c.public, cree: Date.now() };
+    if (!this.db) { this.memoire.mondes[c.id] = { ...doc, id: c.id }; return Promise.resolve(); }
+    return this.ecrire(() => avecDelai(this.db.doc(`mondes/${c.id}`).set(doc), DELAI_DB));
+  },
+  supprimerMonde(id) {
+    if (!this.db) { delete this.memoire.mondes[id]; return Promise.resolve(); }
+    return this.ecrire(() => avecDelai(this.db.doc(`mondes/${id}`).delete(), DELAI_DB));
+  },
+
   // Supprime l'état, puis le journal par paquets (sans relance automatique).
   async supprimer(id) {
     if (!this.db) { delete this.memoire.parties[id]; delete this.memoire.journaux[id]; return; }
@@ -2007,6 +2056,7 @@ Réponds uniquement avec un objet JSON de cette forme :
  "cadre": "2 paragraphes", "ton": "1 phrase", "histoire": ["4 étapes de l'histoire du monde"],
  "factions": [{"nom": "...", "ligne": "..."}] (3),
  "peuples": [{"nom": "...", "ligne": "description", "trait": "capacité narrative", "bonus": {"<carac>": 1, "<autre carac>": 1}}] (5 peuples ou origines jouables ; caracs parmi ${CARACS.join(", ")}),
+ "noms": {"<nom exact du peuple>": ["8 noms de personnage typiques de ce peuple, dans le ton du monde, prononçables, variés (masculins, féminins, neutres), avec parfois un nom de famille ou un surnom"]},
  "quete_principale": "ce que les héros savent devoir accomplir",
  "menace": {"nom": "un mot", "paliers": ["5 paliers, du plus faible au plus fort"]},
  "pnj_cles": [{"nom": "...", "ligne": "apparence + trait, sans secret"}] (3 ou 4), "lieux": [{"nom": "...", "ligne": "..."}] (6 lieux connus de tous, le premier est le point de départ avec un endroit où dormir contre paiement),
@@ -2106,6 +2156,68 @@ Réponds uniquement avec un objet JSON :
   }
 };
 
+/* ---------------- Noms aléatoires (sans appel à Claude) ----------------
+   Une famille de sonorités par style ; les noms déjà joués sont exclus. */
+const NOMS = {
+  fantasy: { debuts: ["Ae", "Bri", "Cal", "Dor", "El", "Fen", "Gal", "Ha", "Il", "Jor", "Ka", "Lio", "Mae", "Nor", "Or", "Per", "Ro", "Sa", "Tal", "Ul", "Vi", "Wen", "Yl", "Zé"],
+             milieux: ["", "", "a", "e", "i", "o", "ri", "la", "ne", "va", "de"],
+             fins: ["n", "ra", "lis", "dric", "wyn", "mir", "ka", "the", "rin", "vel", "ane", "ion", "ys", "ric", "elle", "an", "or"] },
+  conte:   { prenoms: ["Pip", "Lili", "Tom", "Nina", "Basile", "Capucine", "Gaspard", "Prune", "Léon", "Mirabelle", "Oscar", "Zoé", "Noisette", "Félix", "Rose", "Hugo", "Plume", "Arthur", "Clochette", "Victor"],
+             surnoms: ["le Hardi", "Pied-Léger", "aux Mille Questions", "Cœur-Vaillant", "la Rêveuse", "le Malicieux", "Nez-au-Vent", "la Curieuse", "Grand-Sourire", "Petit-Tonnerre"] },
+  asie:    { debuts: ["Ai", "Ka", "Ren", "Shi", "To", "Yu", "Mei", "Hi", "Ko", "Sa", "Li", "Jin", "Rai", "Su", "Ha", "Ta"],
+             milieux: ["", "", "ra", "ki", "na", "mi", "zu", "o"],
+             fins: ["ko", "to", "ji", "ru", "ka", "n", "mi", "ya", "shi", "ro", "na", "en", "ei", "ao"] },
+  western: { prenoms: ["Jesse", "Clara", "Wyatt", "Abigail", "Cole", "Rosa", "Eli", "Hattie", "Silas", "June", "Amos", "Mae", "Caleb", "Ruth", "Hank", "Lula", "Ezra", "Dolores", "Boone", "Nell"],
+             noms: ["McCoy", "Harlan", "Reyes", "Blackwood", "Callahan", "Dutton", "Quill", "Barlow", "Vance", "Moreno", "Crane", "Whitlock", "Shaw", "Kettle", "Rourke"] },
+  pirates: { prenoms: ["Anne", "Silas", "Morgane", "Jack", "Isla", "Barnabé", "Rackham", "Mara", "Flint", "Coralie", "Edward", "Nora", "Tobias", "Grace", "Hector"],
+             surnoms: ["la Balafre", "Main-de-Fer", "Brise-Lames", "l'Écumeur", "Œil-de-Sel", "la Tempête", "Barbe-Grise", "Sabre-Vif", "le Borgne", "Voile-Noire"] },
+  scifi:   { prenoms: ["Nova", "Kael", "Ixa", "Orin", "Tess", "Zane", "Lyra", "Dax", "Vesna", "Rook", "Sable", "Juno", "Kira", "Ash", "Niko", "Vega", "Rhys", "Ondra", "Cass", "Theo"],
+             noms: ["Okafor", "Varga", "Lindqvist", "Tanaka", "Moreau", "Achebe", "Kowal", "Reyes", "Sato", "Novak", "Halvorsen", "Ibarra", "Chen", "Duval", "Mbeki", "Kessler"],
+             codes: ["-7", " Kx-12", "-3V", " Unit-9", "-Delta", ""] },
+  cyberpunk: { prenoms: ["Jax", "Neon", "Riko", "Vex", "Sky", "Zero", "Mika", "Ghost", "Lux", "Byte", "Kenji", "Roxy", "Dex", "Echo", "Saki", "Wire", "Juno", "Blitz"],
+               noms: ["Okada", "Vasquez", "Kurz", "Ng", "Petrova", "Arkwright", "Mori", "Silva", "Hex", "Kade"] },
+  postapo: { prenoms: ["Rust", "Ember", "Crow", "Dusty", "Mad", "Ash", "Scrap", "Wren", "Bolt", "Sage", "Tank", "Lark", "Flint", "Ivy", "Gravel", "Rook"],
+             surnoms: ["des Cendres", "Deux-Pneus", "le Ferrailleur", "la Sèche", "Boîte-de-Conserve", "du Puits", "l'Increvable", "Vieux-Moteur"] },
+  steampunk: { prenoms: ["Ada", "Percival", "Augusta", "Barnaby", "Edwina", "Cornelius", "Theodora", "Ignatius", "Winifred", "Archibald", "Clémence", "Octave"],
+               noms: ["Cogsworth", "Fairweather", "Brassley", "Vaporel", "Ashcombe", "Rivetti", "Pennywhistle", "Kettering", "Gearhart", "Lamarche"] },
+  horreur: { prenoms: ["Mathilde", "Ambroise", "Isolde", "Lucien", "Agathe", "Victor", "Ophélie", "Édouard", "Bérénice", "Silas", "Morwenna", "Gabriel"],
+             noms: ["de Ravenswood", "Corvin", "Blackthorn", "Morel", "von Hessel", "Ashgrave", "Delacroix", "Wolcott", "Graves", "Vernier"] }
+};
+// Style d'un univers → famille de noms.
+const FAMILLE_NOMS = { fantasy: "fantasy", dark: "fantasy", mythes: "fantasy", conte: "conte", asie: "asie", pirates: "pirates", steampunk: "steampunk",
+  western: "western", scifi: "scifi", spaceopera: "scifi", cyberpunk: "cyberpunk", postapo: "postapo", horreur: "horreur" };
+
+const Noms = {
+  tirer: (liste) => liste[Math.floor(Math.random() * liste.length)],
+  famille(c) {
+    const st = (c?.styles || []).filter((id) => FAMILLE_NOMS[id]);
+    if (st.length) return FAMILLE_NOMS[Noms.tirer(st)];
+    return c?.public === "famille" ? "conte" : "fantasy";
+  },
+  // Un nom de 3 à 24 caractères, différent des noms exclus.
+  generer(c, exclus = [], peuple = "") {
+    const interdit = new Set([...DEJA_JOUE.noms, ...exclus].map((x) => norm(x)));
+    // D'abord les noms propres à l'univers : ceux du peuple choisi, sinon tous.
+    if (c?.noms) {
+      const libre = (l) => (l || []).filter((x) => !interdit.has(norm(x)) && !interdit.has(norm(x.split(" ")[0])));
+      let liste = libre(c.noms[peuple]);
+      if (!liste.length) liste = libre(Object.values(c.noms).flat());
+      if (liste.length) return Noms.tirer(liste);
+    }
+    for (let essai = 0; essai < 30; essai++) {
+      const t = NOMS[Noms.famille(c)], r = Noms.tirer;
+      let nom;
+      if (t.debuts) nom = r(t.debuts) + r(t.milieux) + r(t.fins);
+      else if (t.codes && Math.random() < 0.3) nom = r(t.prenoms) + r(t.codes);
+      else if (t.surnoms) nom = r(t.prenoms) + " " + r(t.surnoms);
+      else nom = r(t.prenoms) + (Math.random() < 0.6 ? " " + r(t.noms) : "");
+      nom = nom.charAt(0).toUpperCase() + nom.slice(1);
+      if (nom.length >= 3 && nom.length <= 30 && !interdit.has(norm(nom)) && !interdit.has(norm(nom.split(" ")[0]))) return nom;
+    }
+    return "Aelis";
+  }
+};
+
 /* =====================================================================
    8. INTERFACE — rendu (toujours textContent, jamais innerHTML pour du
    texte venant de Claude ou de la db) et contrôleur de jeu.
@@ -2191,9 +2303,31 @@ const Voix = {
 };
 
 /* ---------------- Création de partie ---------------- */
+/* Brouillon de création, gardé dans ce navigateur seulement (simple confort) :
+   si la page se recharge pendant qu'on choisit, on retrouve ses choix. */
+const Brouillon = {
+  cle: "jdr-brouillon-creation",
+  lire() {
+    try {
+      const b = JSON.parse(localStorage.getItem(this.cle) || "null");
+      return b && Date.now() - (b.t || 0) < 7 * 24 * 3600e3 ? b : null;
+    } catch { return null; }
+  },
+  sauver() {
+    const c = Creation;
+    try {
+      localStorage.setItem(this.cle, JSON.stringify({ t: Date.now(), univers: c.univers === "libre" && c.genere ? "libre" : c.univers,
+        public: c.public, nombre: c.nombre, styles: c.styles, idee: $("#theme-libre").value, heros: c.heros }));
+    } catch { /* stockage local indisponible : sans importance */ }
+  },
+  effacer() { try { localStorage.removeItem(this.cle); } catch { /* idem */ } }
+};
+
 const Creation = {
-  univers: CAMPAGNES_INTEGREES[0].id,     // id intégré, ou "libre"
-  genere: null,             // campagne générée (« Créer un monde »)
+  univers: CAMPAGNES_INTEGREES[0].id,     // id intégré, id d'un monde enregistré, ou "libre"
+  genere: null,             // campagne générée (« Créer un monde »), pas encore choisie ailleurs
+  mondes: [],               // mondes déjà inventés et enregistrés
+  mondesCharges: false,
   public: "epique",
   nombre: 1,
   styles: [],
@@ -2201,16 +2335,52 @@ const Creation = {
 
   campagne() {
     if (this.univers === "libre") return this.genere;
-    return CAMPAGNES_INTEGREES.find((c) => c.id === this.univers);
+    return CAMPAGNES_INTEGREES.find((c) => c.id === this.univers) || this.mondes.find((c) => c.id === this.univers);
+  },
+
+  // Lit les mondes enregistrés. Un échec de lecture n'écrit rien : la liste reste vide.
+  async chargerMondes() {
+    try {
+      const docs = await Stockage.listerMondes();
+      this.mondes = docs.map((d) => {
+        try { const c = Campagnes.valider({ ...d.campagne, id: d.id }, d.public || d.campagne?.public); c.cree = d.cree; return c; }
+        catch { return null; }
+      }).filter(Boolean);
+    } catch (e) { console.error(e?.message || e); this.mondes = []; }
+    this.mondesCharges = true;
+  },
+
+  async oublierMonde(c) {
+    const ok = await Modale.confirmer("Oublier ce monde ?", `« ${c.titre} » ne sera plus proposé. Les parties déjà commencées dans ce monde ne sont pas touchées.`, "Oublier", true);
+    if (!ok) return;
+    try { await Stockage.supprimerMonde(c.id); }
+    catch { toast("Le monde n'a pas pu être oublié. Réessaie plus tard."); return; }
+    this.mondes = this.mondes.filter((x) => x.id !== c.id);
+    if (this.univers === c.id) this.univers = CAMPAGNES_INTEGREES[0].id;
+    Brouillon.sauver();
+    this.rendre();
   },
 
   ouvrir() {
     this.univers = CAMPAGNES_INTEGREES[0].id; this.genere = null; this.public = "epique"; this.nombre = 1; this.styles = [];
     this.heros = [{ nom: "", peuple: "", archetype: "" }, { nom: "", peuple: "", archetype: "" }];
     $("#theme-libre").value = ""; $("#theme-statut").textContent = ""; $("#creation-statut").textContent = "";
+    const b = Brouillon.lire();          // reprend les choix laissés en cours
+    if (b) {
+      if (b.univers) this.univers = b.univers;
+      if (b.public === "famille" || b.public === "epique") this.public = b.public;
+      if (b.nombre === 1 || b.nombre === 2) this.nombre = b.nombre;
+      if (Array.isArray(b.styles)) this.styles = b.styles.filter((id) => STYLES.some((x) => x.id === id)).slice(0, 2);
+      if (Array.isArray(b.heros)) b.heros.slice(0, 2).forEach((h, i) => { this.heros[i] = { nom: texte(h?.nom, 30), peuple: texte(h?.peuple, 40), archetype: texte(h?.archetype, 40) }; });
+      if (typeof b.idee === "string") $("#theme-libre").value = b.idee.slice(0, 500);
+    }
     this.rendre();
     afficherEcran("creation");
     window.scrollTo(0, 0);
+    this.chargerMondes().then(() => {
+      if (this.univers !== "libre" && !this.campagne()) this.univers = CAMPAGNES_INTEGREES[0].id;
+      if (!$("#ecran-creation").hidden) this.rendre();
+    });
   },
 
   rendre() {
@@ -2220,8 +2390,13 @@ const Creation = {
       zone.append(el("button", { class: "carte-choix", role: "radio", "aria-checked": String(this.univers === c.id), onclick: () => this.choisirUnivers(c.id) },
         el("strong", { text: c.titre }), el("span", { text: c.sous_titre })));
     }
+    for (const c of this.mondes) {
+      const st = (c.styles || []).map((id) => STYLES.find((x) => x.id === id)?.nom).filter(Boolean).join(" + ");
+      zone.append(el("button", { class: "carte-choix", role: "radio", "aria-checked": String(this.univers === c.id), onclick: () => this.choisirUnivers(c.id) },
+        el("strong", { text: c.titre }), el("span", { text: `Mon monde${st ? " · " + st : ""}${c.public === "famille" ? " · famille" : ""} — ${c.sous_titre || ""}` })));
+    }
     zone.append(el("button", { class: "carte-choix", role: "radio", "aria-checked": String(this.univers === "libre"), onclick: () => this.choisirUnivers("libre") },
-      el("strong", { text: this.genere ? `Créer un monde · ${this.genere.titre}` : "Créer un monde" }),
+      el("strong", { text: "Créer un monde" }),
       el("span", { text: MJ.sample || !MJ.pret ? "Choisis un style (sci-fi, western, cyberpunk…), le MJ imagine le monde." : "Indisponible : Claude n'est pas accessible ici." })));
     $("#bloc-theme").hidden = this.univers !== "libre";
     // Styles : ceux qui ne conviennent pas au public famille sont masqués.
@@ -2241,6 +2416,9 @@ const Creation = {
         el("p", { class: "pale", text: "Peuples : " + c.peuples.map((p) => p.nom).join(", ") }),
         el("p", { class: "pale", text: "Classes : " + classesDe(c).map((a) => a.nom).join(", ") }),
         c.avertissement ? el("p", { class: "petit discret", text: c.avertissement }) : null));
+      if (this.mondes.some((x) => x.id === c.id)) {
+        apercu.append(el("button", { type: "button", class: "btn-lien", text: "Oublier ce monde", onclick: () => this.oublierMonde(c) }));
+      }
     }
     for (const b of document.querySelectorAll("#choix-public button")) b.setAttribute("aria-checked", String(b.dataset.public === this.public));
     for (const b of document.querySelectorAll("#choix-nombre button")) b.setAttribute("aria-checked", String(Number(b.dataset.n) === this.nombre));
@@ -2266,16 +2444,21 @@ const Creation = {
     const p = c.peuples.find((x) => x.nom === h.peuple), a = classes.find((x) => x.nom === h.archetype);
     const apercu = Etat.creerHeros(h, i);
 
-    const selPeuple = el("select", { id: `peuple-${i}`, onchange: (e) => { h.peuple = e.target.value; this.rendre(); } },
+    const selPeuple = el("select", { id: `peuple-${i}`, onchange: (e) => { h.peuple = e.target.value; Brouillon.sauver(); this.rendre(); } },
       c.peuples.map((x) => el("option", { value: x.nom, selected: x.nom === h.peuple, text: x.nom })));
-    const selClasse = el("select", { id: `classe-${i}`, onchange: (e) => { h.archetype = e.target.value; this.rendre(); } },
+    const selClasse = el("select", { id: `classe-${i}`, onchange: (e) => { h.archetype = e.target.value; Brouillon.sauver(); this.rendre(); } },
       classes.map((x) => el("option", { value: x.nom, selected: x.nom === h.archetype, text: x.nom })));
     const nom = el("input", { type: "text", id: `nom-${i}`, maxlength: "30", autocomplete: "off", placeholder: "Prénom du héros", value: h.nom });
-    nom.addEventListener("input", (e) => { h.nom = e.target.value; });
+    nom.addEventListener("input", (e) => { h.nom = e.target.value; Brouillon.sauver(); });
+    const de = el("button", { type: "button", class: "btn-nom-hasard", "aria-label": "Nom au hasard", title: "Nom au hasard", text: "🎲", onclick: () => {
+      // Le nom actuel est exclu pour qu'un nouveau clic donne un autre nom.
+      h.nom = Noms.generer(c, this.heros.map((x) => x.nom).filter(Boolean), h.peuple);
+      nom.value = h.nom; Brouillon.sauver();
+    } });
 
     return el("div", { class: "form-heros" },
       el("h3", { text: this.nombre > 1 ? `Héros ${i + 1}` : "Ton héros" }),
-      el("label", { class: "label", for: `nom-${i}`, text: "Nom" }), nom,
+      el("label", { class: "label", for: `nom-${i}`, text: "Nom" }), el("div", { class: "ligne-nom" }, nom, de),
       el("label", { class: "label", for: `peuple-${i}`, text: "Peuple" }), selPeuple,
       el("p", { class: "descr", text: `${p.ligne} ${p.trait ? "— " + p.trait : ""}` }),
       el("label", { class: "label", for: `classe-${i}`, text: "Classe" }), selClasse,
@@ -2289,12 +2472,14 @@ const Creation = {
     this.univers = id;
     const c = this.campagne();
     if (c) this.public = c.public || "epique";
+    Brouillon.sauver();
     this.rendre();
   },
 
   basculerStyle(id) {
     if (this.styles.includes(id)) this.styles = this.styles.filter((x) => x !== id);
     else this.styles = [...this.styles, id].slice(-2);   // au plus 2 : le plus ancien sort
+    Brouillon.sauver();
     this.rendre();
   },
 
@@ -2316,8 +2501,20 @@ const Creation = {
     boutons.forEach((x) => { x.disabled = true; });
     $("#btn-commencer").disabled = true;
     try {
-      this.genere = await MJ.genererCampagne({ styles: this.styles, idee, public: this.public }, (t) => { $("#theme-statut").textContent = t; });
-      $("#theme-statut").textContent = `Monde prêt : ${this.genere.titre}. Ouvre l'aperçu ci-dessous pour le découvrir.`;
+      const c = await MJ.genererCampagne({ styles: this.styles, idee, public: this.public }, (t) => { $("#theme-statut").textContent = t; });
+      c.cree = Date.now();
+      // Le monde est enregistré tout de suite : il reste proposé même si on part et revient plus tard.
+      let garde = true;
+      try { await Stockage.sauverMonde(c); } catch (e) { garde = false; console.error(e?.message || e); }
+      if (garde) {
+        this.mondes = [c, ...this.mondes.filter((x) => x.id !== c.id)];
+        this.genere = null; this.univers = c.id;
+        $("#theme-statut").textContent = "";
+        toast(`Monde prêt et gardé : ${c.titre}`);
+      } else {
+        this.genere = c;
+        $("#theme-statut").textContent = `Monde prêt : ${c.titre}. (Il n'a pas pu être enregistré : il sera perdu si tu quittes cet écran.)`;
+      }
     } catch (e) {
       $("#theme-statut").textContent = messageErreurMJ(e) + " Tu peux réessayer.";
     } finally { boutons.forEach((x) => { x.disabled = false; }); this.rendre(); }
@@ -2337,6 +2534,7 @@ const Creation = {
         return;
       }
       await Stockage.creerPartie(etat);
+      Brouillon.effacer();
       await Jeu.ouvrir(etat, [], false);
       Jeu.tour({ role: "ouverture", texte: `Lance l'aventure. Scène d'ouverture : ${CAMPAGNE.ouverture} Présente ${etat.heros.length > 1 ? "les héros" : "le héros"} en une phrase dans la scène, puis installe la première situation.` });
     } catch (e) {
@@ -2955,6 +3153,7 @@ function brancher() {
   $("#btn-creation-retour").addEventListener("click", () => Accueil.ouvrir());
   $("#btn-generer").addEventListener("click", () => Creation.generer());
   $("#btn-hasard").addEventListener("click", () => Creation.hasard());
+  $("#theme-libre").addEventListener("input", () => Brouillon.sauver());
   $("#btn-commencer").addEventListener("click", () => Creation.commencer());
   for (const b of document.querySelectorAll("#choix-public button")) b.addEventListener("click", () => {
     Creation.public = b.dataset.public;
@@ -2962,9 +3161,10 @@ function brancher() {
       Creation.genere = null;
       $("#theme-statut").textContent = "Le public a changé : imagine à nouveau le monde.";
     }
+    Brouillon.sauver();
     Creation.rendre();
   });
-  for (const b of document.querySelectorAll("#choix-nombre button")) b.addEventListener("click", () => { Creation.nombre = Number(b.dataset.n); Creation.rendre(); });
+  for (const b of document.querySelectorAll("#choix-nombre button")) b.addEventListener("click", () => { Creation.nombre = Number(b.dataset.n); Brouillon.sauver(); Creation.rendre(); });
 
   for (const b of document.querySelectorAll("#onglets button")) b.addEventListener("click", () => UI.vue(b.dataset.vue));
   $("#btn-parties").addEventListener("click", () => UI.quitter());

@@ -195,6 +195,7 @@
       cadre: "Un archipel de mille îles flottantes reliées par des ponts de corde et des baleines volantes.\n\nDepuis peu, une brume violette avale les îles une à une.",
       ton: "Aventure maritime merveilleuse.", histoire: ["Les îles se sont détachées de la mer.", "Les Gardiens des Vents ont disparu."],
       factions: [{ nom: "Les Cartographes", ligne: "savants qui dessinent les îles avant qu'elles ne bougent." }],
+      noms: { "Pêcheur des nuages": ["Corin Filet-Haut", "Maïa Nuée", "Oskar Vent-d'Est"], "Tritonnet": ["Bulle", "Écaillon", "Marée-Douce"] },
       peuples: [{ nom: "Pêcheur des nuages", ligne: "humain qui pêche dans le ciel", trait: "ne craint pas le vide", bonus: { Agilité: 1, Endurance: 1 } },
                 { nom: "Tritonnet", ligne: "petit peuple aquatique", trait: "respire sous l'eau", bonus: { Esprit: 1, Présence: 1 } }],
       quete_principale: "Dissiper la brume violette.", actes: [{ titre: "La brume", but: "Comprendre." }, { titre: "Les vents", but: "Retrouver les Gardiens." }, { titre: "L'œil", but: "Affronter le cœur de la brume." }],
