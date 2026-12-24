@@ -249,6 +249,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--a
 .objet { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #ffffff0d; padding: .45rem 0; display: flex; justify-content: space-between; gap: .5rem; }
 .objet:last-child { border-bottom: 0; }
 .objet .q { font: .8rem var(--ui); color: var(--pale); white-space: nowrap; }
+.objet .nom-objet { display: block; line-height: 1.3; }
+.objet .note { display: block; margin-top: .15rem; font-size: .8rem; font-style: italic; line-height: 1.3; color: var(--pale); }
 .or-ligne { font: 600 1.1rem var(--titre); color: var(--or); }
 .pnj { padding: .5rem 0; border-bottom: 1px solid #ffffff0d; }
 .pnj:last-child { border: 0; }
@@ -3039,7 +3041,7 @@ const UI = {
       el("div", { class: "jauge xp", style: "margin-bottom:.5rem" }, el("i", { style: `width:${Math.min(100, Math.round((poids / cap) * 100))}%` })));
     if (!h.sac.objets.length) sac.append(el("p", { class: "pale petit", text: "Le sac est vide." }));
     h.sac.objets.forEach((o, i) => sac.append(el("button", { class: "objet", onclick: () => this.ouvrirObjet(h, i) },
-      el("span", {}, o.nom, o.note ? el("span", { class: "note", text: o.note }) : null),
+      el("span", {}, el("span", { class: "nom-objet", text: o.nom }), o.note && norm(o.note) !== norm(o.nom) ? el("span", { class: "note", text: o.note }) : null),
       el("span", { class: "q", text: `${o.qte > 1 ? "×" + o.qte + " · " : ""}${o.poids * o.qte} kg` }))));
     p.append(sac);
   },
